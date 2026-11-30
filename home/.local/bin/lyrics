@@ -449,7 +449,7 @@ def big_art(text, cols, rows):
     path = pixel_font_path()
     if HAVE_PIL and path and cols >= 12 and rows >= 4:
         width, height = cols, rows * 2
-        for size in (48, 32, 24, 16, 14, 12):
+        for size in (11, 10, 9, 8):
             # se dibuja en grande y se reduce: a tamano pequeno los trazos se rompen
             scale = 6 if size <= 16 else 3 if size <= 24 else 2
             font = ImageFont.truetype(path, size * scale)
