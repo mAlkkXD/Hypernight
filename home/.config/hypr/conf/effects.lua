@@ -44,7 +44,8 @@ hl.config({
             ignore_opacity     = true,
             new_optimizations  = true,
             popups             = true,
-            xray               = false,
+            -- un solo blur para toda la escena: mismo cristal, menos trabajo
+            xray               = true,
         },
 
         shadow = {
@@ -60,7 +61,7 @@ hl.config({
         glow = {
             enabled      = true,
             range        = 10,
-            render_power = 3,
+            render_power = 2,
             color        = "rgba(f5bde64d)",
             color_inactive = "rgba(f5bde61a)",
         },
@@ -86,9 +87,15 @@ hl.config({
         mfact      = 0.55,
     },
 
+    render = {
+        -- fullscreen (vídeo/juegos) se escanea directo a la pantalla
+        direct_scanout = 1,
+    },
+
     misc = {
         disable_hyprland_logo               = true,
         force_default_wallpaper             = 0,
+        disable_splash_rendering            = true,
         font_family                         = "JetBrainsMono Nerd Font",
         mouse_move_focuses_monitor          = false,
         focus_on_activate                   = true,
@@ -111,6 +118,8 @@ hl.config({
         enable_hyprcursor     = true,
         sync_gsettings_theme  = false,
         no_warps              = false,
+        -- 0 = cursor por hardware (antes estaba en auto)
+        no_hardware_cursors   = 0,
     },
 })
 
@@ -126,7 +135,8 @@ hl.curve("auraSpring",{ type = "spring", mass = 1, stiffness = 210, dampening = 
 
 hl.animation({ leaf = "global",        enabled = true,  speed = 8,    bezier = "auraSmooth" })
 hl.animation({ leaf = "border",        enabled = true,  speed = 6,    bezier = "auraOut" })
-hl.animation({ leaf = "borderangle",   enabled = true,  speed = 40,   bezier = "linear" })
+-- borderangle quitado: el gradiente giraba sin parar y repintaba los bordes
+-- en reposo. El borde sigue con el gradiente fijo a 45°.
 hl.animation({ leaf = "windows",       enabled = true,  speed = 5,    spring = "auraSpring" })
 hl.animation({ leaf = "windowsIn",     enabled = true,  speed = 5.2,  spring = "auraSpring", style = "popin 92%" })
 hl.animation({ leaf = "windowsOut",    enabled = true,  speed = 3,    bezier = "auraIn",     style = "popin 85%" })
