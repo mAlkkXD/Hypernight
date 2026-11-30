@@ -1,0 +1,31 @@
+#!/bin/sh
+# fastfetch: pfp al azar y colores del tema (acento de quickshell).
+set -u
+
+real=/usr/bin/fastfetch
+pfp_dir="${XDG_DATA_HOME:-$HOME/.local/share}/fastfetch/pfp"
+theme="$HOME/.config/quickshell/theme.json"
+
+# si le pasan un logo a mano, se respeta y no se toca nada
+for arg in "$@"; do
+    case "$arg" in
+        -l|--logo|--logo=*|-l=*) exec "$real" "$@" ;;
+    esac
+done
+
+accent=$(sed -n 's/^[[:space:]]*"accent"[[:space:]]*:[[:space:]]*"\(#[0-9A-Fa-f]\{6\}\)".*/\1/p' "$theme" 2>/dev/null | head -n 1)
+[ -n "$accent" ] || accent="#c4e1e9"
+dim=$(sed -n 's/^[[:space:]]*"bgAlt"[[:space:]]*:[[:space:]]*"\(#[0-9A-Fa-f]\{6\}\)".*/\1/p' "$theme" 2>/dev/null | head -n 1)
+[ -n "$dim" ] || dim="#2b2127"
+
+logo=""
+if [ -d "$pfp_dir" ]; then
+    logo=$(find "$pfp_dir" -maxdepth 1 -type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' \) 2>/dev/null | shuf -n 1)
+fi
+
+set -- --color "$accent" --bar-color-elapsed "$accent" --bar-color-total "$dim" --percent-type 3 "$@"
+if [ -n "$logo" ]; then
+    set -- --logo "$logo" --logo-type kitty "$@"
+fi
+
+exec "$real" "$@"

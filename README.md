@@ -65,6 +65,7 @@ grim slurp swappy wl-clipboard cliphist hyprshot
 hypridle hyprlock wlogout
 networkmanager bluez bluez-utils
 brightnessctl playerctl lyrics-git python-pillow
+fastfetch intel-gpu-tools
 pipewire wireplumber pipewire-pulse
 xdg-desktop-portal-hyprland xdg-desktop-portal-gtk
 libnotify kvantum ttf-jetbrains-mono-nerd
@@ -115,6 +116,15 @@ La lista completa está en `home/.config/hypr/conf/keybinds.lua`.
 La letra se muestra como un cartel: **solo la línea actual**, centrada y en grande, con la tipografía pixel `DotGothic16` rasterizada a bloques de terminal. El progreso va en el borde inferior y, si hay sitio, tres filas de barras de `cava` encima. En terminales pequeñas donde la letra grande no cabe, cae a la línea actual en tamaño normal (sin vista de karaoke).
 
 `DotGothic16` se instala desde `home/.local/share/fonts/` (licencia OFL incluida); sin esa fuente el comando sigue funcionando con el modo de texto normal.
+
+## Fastfetch
+
+`home/.local/bin/fastfetch` envuelve al binario del sistema: elige una de las cuatro imágenes de `home/.local/share/fastfetch/pfp/` al azar en cada arranque, la pinta con el protocolo de imágenes de kitty y colorea claves y barras con el `accent` de `theme.json` (así que cambia con el fondo de pantalla).
+
+Solo muestra tres datos: uso de CPU, uso de GPU y memoria RAM.
+
+- El uso de la GPU Intel (Iris Xe) sale de `intel_gpu_top`, que necesita `CAP_PERFMON`; el instalador se lo concede. Si no está disponible, en su lugar muestra la frecuencia actual.
+- Si le pasas `--logo` a mano, se usa ese logo y no se toca nada.
 
 ## Secretos
 

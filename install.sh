@@ -41,6 +41,7 @@ PKGS=(
     hypridle hyprlock wlogout
     networkmanager bluez bluez-utils
     brightnessctl playerctl lyrics-git
+    fastfetch intel-gpu-tools
     pipewire wireplumber pipewire-pulse
     xdg-desktop-portal-hyprland xdg-desktop-portal-gtk
     libnotify kvantum ttf-jetbrains-mono-nerd
@@ -218,12 +219,27 @@ for f in .bashrc .zshrc; do
     [ -e "$REPO/home/$f" ] && link "$REPO/home/$f" "$DEST/$f"
 done
 
-link "$REPO/home/.local/bin/lyrics" "$DEST/.local/bin/lyrics"
+for script in "$REPO/home/.local/bin/"*; do
+    link "$script" "$DEST/.local/bin/$(basename "$script")"
+done
 
 for font in "$REPO/home/.local/share/fonts/"*; do
     link "$font" "$DEST/.local/share/fonts/$(basename "$font")"
 done
 command -v fc-cache >/dev/null 2>&1 && [ "$DRY" = 0 ] && fc-cache -f >/dev/null
+
+for image in "$REPO/home/.local/share/fastfetch/pfp/"*; do
+    link "$image" "$DEST/.local/share/fastfetch/pfp/$(basename "$image")"
+done
+
+# intel_gpu_top necesita CAP_PERFMON para leer el uso de la GPU sin root
+if command -v intel_gpu_top >/dev/null 2>&1; then
+    if [ "$DRY" = 1 ]; then
+        echo "  (dry-run) setcap cap_perfmon+ep $(command -v intel_gpu_top)"
+    else
+        need_root setcap cap_perfmon+ep "$(command -v intel_gpu_top)" >/dev/null 2>&1 || true
+    fi
+fi
 
 link "$REPO/wallpapers/WPForDF" "$DEST/Imágenes/Wallpapers/WPForDF"
 

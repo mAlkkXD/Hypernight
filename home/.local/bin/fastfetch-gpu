@@ -1,0 +1,57 @@
+#!/bin/sh
+# Uso de la GPU Intel: porcentaje con intel_gpu_top, si no frecuencia actual.
+set -u
+
+width=10
+
+bar() {
+    pct=$1
+    filled=$(( pct * width / 100 ))
+    [ "$filled" -gt "$width" ] && filled=$width
+    i=0
+    out=""
+    while [ "$i" -lt "$width" ]; do
+        if [ "$i" -lt "$filled" ]; then
+            out="${out}━"
+        else
+            out="${out}─"
+        fi
+        i=$((i + 1))
+    done
+    printf '%s' "$out"
+}
+
+# -n 2: la primera muestra es parcial, la segunda cubre el periodo completo.
+# La clave cambia segun la version: "Render/3D" o "Render/3D/0".
+pct=""
+if command -v intel_gpu_top >/dev/null 2>&1; then
+    pct=$(timeout 5 intel_gpu_top -J -s 300 -n 2 2>/dev/null |
+        tr -d '\n' |
+        grep -oE '"Render/3D(/[0-9]+)?": \{[^}]*"busy": [0-9.]+' |
+        tail -n 1 |
+        sed 's/.*"busy": //')
+fi
+
+case "$pct" in
+    ''|*[!0-9.]*) pct="" ;;
+esac
+
+if [ -n "$pct" ]; then
+    pct=$(awk -v value="$pct" 'BEGIN { printf "%d", value }')
+    printf 'Iris Xe  %s  %s%%\n' "$(bar "$pct")" "$pct"
+    exit 0
+fi
+
+freq=""
+for node in /sys/class/drm/card*/gt_cur_freq_mhz; do
+    if [ -r "$node" ]; then
+        freq=$(cat "$node")
+        break
+    fi
+done
+
+if [ -n "$freq" ]; then
+    printf 'Iris Xe  %s MHz\n' "$freq"
+else
+    printf 'Iris Xe\n'
+fi

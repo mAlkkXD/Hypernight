@@ -1,0 +1,44 @@
+{
+    "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/master/doc/json_schema.json",
+    // La imagen la elige ~/.local/bin/fastfetch al azar en cada arranque.
+    "logo": {
+        "type": "kitty",
+        "source": "~/.local/share/fastfetch/pfp/p1.jpg",
+        "width": 42,
+        "preserveAspectRatio": true,
+        "padding": {
+            "top": 1,
+            "left": 0,
+            "right": 3
+        }
+    },
+    "display": {
+        "separator": "  ",
+        "bar": {
+            "char": {
+                "elapsed": "━",
+                "total": "─"
+            },
+            "width": 10,
+            "border": {
+                "left": "",
+                "right": ""
+            }
+        }
+    },
+    "modules": [
+        {
+            "type": "cpuusage",
+            "key": "CPU"
+        },
+        {
+            "type": "command",
+            "key": "GPU",
+            "text": "fastfetch-gpu"
+        },
+        {
+            "type": "memory",
+            "key": "RAM"
+        }
+    ]
+}
