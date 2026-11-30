@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# fuzzel con los colores del tema (accent de quickshell) en cada arranque.
+set -u
+
+real=/usr/bin/fuzzel
+theme="${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/theme.json"
+
+# si le pasan un --config propio, se respeta tal cual
+for arg in "$@"; do
+    case "$arg" in
+        --config|--config=*) exec "$real" "$@" ;;
+    esac
+done
+
+[ -r "$theme" ] || exec "$real" "$@"
+
+colors=$(python3 - "$theme" <<'PY'
+import json, sys
+
+t = json.load(open(sys.argv[1]))
+
+def hx(c, alpha=""):
+    return c.lstrip("#") + alpha
+
+def mix(c1, c2, f):
+    v = [round(int(c1[i:i+2], 16) * (1 - f) + int(c2[i:i+2], 16) * f) for i in (1, 3, 5)]
+    return "#" + "".join("%02x" % x for x in v)
+
+bg, ac, soft, text, sub, out = (t[k] for k in ("bg", "accent", "accentSoft", "text", "subtext", "outline"))
+rows = {
+    "background":     hx(bg, "b3"),
+    "text":           hx(text),
+    "message":        hx(sub),
+    "prompt":         hx(ac),
+    "placeholder":    hx(out, "cc"),
+    "input":          hx(ac),
+    "match":          hx(soft),
+    "selection":      hx(ac, "e6"),
+    "selection-text": hx(bg),
+    "selection-match": mix(ac, bg, 0.55),
+    "counter":        hx(sub),
+    "border":         hx(ac, "d9"),
+}
+for key, value in rows.items():
+    print(f"{key}={value}")
+PY
+) || exec "$real" "$@"
+
+overrides=()
+while IFS='=' read -r key value; do
+    [ -n "$key" ] || continue
+    overrides+=(--override "colors.$key=$value")
+done <<< "$colors"
+
+exec "$real" "${overrides[@]}" "$@"

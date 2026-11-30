@@ -101,6 +101,8 @@ La lista completa está en `home/.config/hypr/conf/keybinds.lua`.
 
 `scripts/accent-from-wallpaper.sh` toma el wallpaper del monitor enfocado desde `wallpaper.json`, extrae el tono dominante y actualiza `theme.json`. Quickshell lo vigila y recolorea la interfaz. `recolor.sh` hace lo mismo con matugen.
 
+`fastfetch` y `fuzzel` leen `theme.json` en cada arranque, así que también siguen el acento automáticamente. El de fuzzel es un wrapper en `~/.local/bin/fuzzel` que pasa los colores como `--override` (no hace falta tocar `fuzzel.ini`).
+
 ## Letra de Spotify
 
 `home/.local/bin/lyrics` envuelve `lyrics-git` (LRCLIB) y sincroniza la letra con lo que suena en Spotify usando `playerctl`. La muestra en su idioma original, sin traducir.
