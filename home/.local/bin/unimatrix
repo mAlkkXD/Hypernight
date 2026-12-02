@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# unimatrix (verde por defecto) recoloreado al accent del tema.
+set -u
+
+term-accent apply
+cleanup() { term-accent restore; }
+trap cleanup EXIT
+trap 'exit 130' INT TERM
+
+/usr/bin/unimatrix "$@"

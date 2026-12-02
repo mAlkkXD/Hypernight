@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# lavat con el gradiente del accent y la ventana más transparente.
+set -u
+
+term-accent apply
+cleanup() { term-accent restore; }
+trap cleanup EXIT
+trap 'exit 130' INT TERM
+
+theme="${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/theme.json"
+accent="" soft=""
+if [ -r "$theme" ]; then
+    read -r accent soft < <(python3 - "$theme" <<'PY'
+import json, sys
+t = json.load(open(sys.argv[1]))
+print(t["accent"].lstrip("#"), t.get("accentSoft", t["accent"]).lstrip("#"))
+PY
+)
+fi
+
+if [ -n "$accent" ]; then
+    # los args del usuario van después: si pasan -c/-k, ganan los suyos
+    /usr/bin/lavat -g -c "$accent" -k "$soft" "$@"
+else
+    /usr/bin/lavat "$@"
+fi

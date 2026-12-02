@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# cava (barras con foreground = default) en el accent del tema.
+set -u
+
+term-accent apply
+cleanup() { term-accent restore; }
+trap cleanup EXIT
+trap 'exit 130' INT TERM
+
+/usr/bin/cava "$@"

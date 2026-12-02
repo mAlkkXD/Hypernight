@@ -103,6 +103,15 @@ La lista completa está en `home/.config/hypr/conf/keybinds.lua`.
 
 `fastfetch` y `fuzzel` leen `theme.json` en cada arranque, así que también siguen el acento automáticamente. El de fuzzel es un wrapper en `~/.local/bin/fuzzel` que pasa los colores como `--override` (no hace falta tocar `fuzzel.ini`).
 
+## Terminales en el accent
+
+Los wrappers de `lavat`, `cava`, `unimatrix`, `pipes.sh` y `lyrics` llaman a `~/.local/bin/term-accent` al arrancar. Mientras el TUI está abierto, esa terminal:
+
+- usa el `accent` de `theme.json` como color de texto, cursor y paleta 1–7;
+- baja la opacidad del fondo a `0.7` (el resto de terminales sigue opaca).
+
+Al salir se restaura el tema original. Necesita `allow_remote_control yes` y `dynamic_background_opacity yes` en `kitty.conf`. `lavat` además arranca en modo gradiente con `accent` y `accentSoft`.
+
 ## Letra de Spotify
 
 `home/.local/bin/lyrics` envuelve `lyrics-git` (LRCLIB) y sincroniza la letra con lo que suena en Spotify usando `playerctl`. La muestra en su idioma original, sin traducir.

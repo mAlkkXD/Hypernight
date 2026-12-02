@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# term-accent: recolorea la ventana de kitty con el accent del tema y la hace
+# más transparente mientras corre un TUI (lyrics, cava, lavat, unimatrix, pipes.sh).
+#
+#   term-accent apply     aplica colores del accent + opacidad reducida
+#   term-accent restore   vuelve a los colores del arranque y a opacidad normal
+#
+# Sin KITTY_WINDOW_ID (p. ej. lanzado desde quickshell) no hace nada.
+set -u
+
+window="${KITTY_WINDOW_ID:-}"
+[ -n "$window" ] || exit 0
+
+# opacidad de fondo de estas ventanas (el resto sigue en 1.0)
+opacity="${TERM_ACCENT_OPACITY:-0.7}"
+
+if [ "${1:-apply}" = "restore" ]; then
+    # --reset vuelve a los colores con los que arrancó kitty (el tema)
+    kitty @ set-colors --reset >/dev/null 2>&1
+    kitty @ set-background-opacity --match "id:$window" 1.0 >/dev/null 2>&1
+    exit 0
+fi
+
+theme="${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/theme.json"
+[ -r "$theme" ] || exit 0
+
+read -r accent bg < <(python3 - "$theme" <<'PY'
+import json, sys
+t = json.load(open(sys.argv[1]))
+print(t["accent"], t["bg"])
+PY
+)
+[ -n "${accent:-}" ] || exit 0
+
+# foreground/cursor/selection al accent y la paleta 1..7 al accent para que
+# unimatrix (verde) y pipes.sh (1..7) salgan en el color del tema.
+kitty @ set-colors --match "id:$window" \
+    "foreground=$accent" \
+    "cursor=$accent" \
+    "color1=$accent" \
+    "color2=$accent" \
+    "color3=$accent" \
+    "color4=$accent" \
+    "color5=$accent" \
+    "color6=$accent" \
+    "color7=$accent" \
+    "selection_background=$accent" \
+    "selection_foreground=$bg" >/dev/null 2>&1
+
+kitty @ set-background-opacity --match "id:$window" "$opacity" >/dev/null 2>&1
