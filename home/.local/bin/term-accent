@@ -3,7 +3,8 @@
 # más transparente mientras corre un TUI (lyrics, cava, lavat, unimatrix, pipes.sh).
 #
 #   term-accent apply     aplica colores del accent + opacidad reducida
-#   term-accent restore   vuelve a los colores del arranque y a opacidad normal
+#   term-accent restore   vuelve a los colores originales y a opacidad normal
+#   term-accent watch     queda vigilando theme.json y reaplica si cambia el accent
 #
 # Sin KITTY_WINDOW_ID (p. ej. lanzado desde quickshell) no hace nada.
 set -u
@@ -13,38 +14,79 @@ window="${KITTY_WINDOW_ID:-}"
 
 # opacidad de fondo de estas ventanas (el resto sigue en 1.0)
 opacity="${TERM_ACCENT_OPACITY:-0.7}"
-
-if [ "${1:-apply}" = "restore" ]; then
-    # --reset vuelve a los colores con los que arrancó kitty (el tema)
-    kitty @ set-colors --reset >/dev/null 2>&1
-    kitty @ set-background-opacity --match "id:$window" 1.0 >/dev/null 2>&1
-    exit 0
-fi
-
 theme="${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/theme.json"
-[ -r "$theme" ] || exit 0
 
-read -r accent bg < <(python3 - "$theme" <<'PY'
-import json, sys
-t = json.load(open(sys.argv[1]))
-print(t["accent"], t["bg"])
-PY
-)
-[ -n "${accent:-}" ] || exit 0
+# guarda los colores originales de esta ventana para restaurarlos sin tocar las demás
+state="${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}/term-accent-${KITTY_PID:-$$}-$window.colors"
 
-# foreground/cursor/selection al accent y la paleta 1..7 al accent para que
-# unimatrix (verde) y pipes.sh (1..7) salgan en el color del tema.
-kitty @ set-colors --match "id:$window" \
-    "foreground=$accent" \
-    "cursor=$accent" \
-    "color1=$accent" \
-    "color2=$accent" \
-    "color3=$accent" \
-    "color4=$accent" \
-    "color5=$accent" \
-    "color6=$accent" \
-    "color7=$accent" \
-    "selection_background=$accent" \
-    "selection_foreground=$bg" >/dev/null 2>&1
+# lee un campo de color de theme.json sin depender de jq/python
+field() {
+    [ -r "$theme" ] || return 1
+    sed -n "s/^[[:space:]]*\"$1\"[[:space:]]*:[[:space:]]*\"\([^\"]*\)\".*/\1/p" \
+        "$theme" 2>/dev/null | head -n 1
+}
 
-kitty @ set-background-opacity --match "id:$window" "$opacity" >/dev/null 2>&1
+capture_colors() {
+    [ -s "$state" ] && return 0
+    kitty @ get-colors --match "id:$window" 2>/dev/null |
+        awk '$1 ~ /^(foreground|cursor|selection_background|selection_foreground|color[1-7])$/ {print}' \
+            > "$state" 2>/dev/null || true
+}
+
+apply_colors() {
+    local accent soft bg
+    accent=$(field accent)
+    [ -n "$accent" ] || return 1
+    soft=$(field accentSoft)
+    [ -n "$soft" ] || soft="$accent"
+    bg=$(field bg)
+    [ -n "$bg" ] || bg="#000000"
+
+    capture_colors
+
+    # foreground/cursor/selection al accent y la paleta 1..7 al accent para que
+    # unimatrix (verde), pipes.sh (1..7) y lavat (cyan/magenta) sigan el tema.
+    # color5 = accentSoft le da el rim a lavat.
+    kitty @ set-colors --match "id:$window" \
+        "foreground=$accent" \
+        "cursor=$accent" \
+        "color1=$accent" \
+        "color2=$accent" \
+        "color3=$accent" \
+        "color4=$accent" \
+        "color5=$soft" \
+        "color6=$accent" \
+        "color7=$accent" \
+        "selection_background=$accent" \
+        "selection_foreground=$bg" >/dev/null 2>&1
+
+    kitty @ set-background-opacity --match "id:$window" "$opacity" >/dev/null 2>&1
+}
+
+case "${1:-apply}" in
+    restore)
+        if [ -s "$state" ]; then
+            # solo esta ventana, con los colores que tenía antes
+            kitty @ set-colors --match "id:$window" "$state" >/dev/null 2>&1
+            rm -f "$state"
+        else
+            kitty @ set-colors --reset >/dev/null 2>&1
+        fi
+        kitty @ set-background-opacity --match "id:$window" 1.0 >/dev/null 2>&1
+        ;;
+    watch)
+        trap 'exit 0' TERM INT
+        last=$(field accent)
+        while :; do
+            sleep 2
+            cur=$(field accent)
+            if [ -n "${cur:-}" ] && [ "$cur" != "$last" ]; then
+                last="$cur"
+                apply_colors
+            fi
+        done
+        ;;
+    *)
+        apply_colors
+        ;;
+esac

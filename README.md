@@ -110,7 +110,9 @@ Los wrappers de `lavat`, `cava`, `unimatrix`, `pipes.sh` y `lyrics` llaman a `~/
 - usa el `accent` de `theme.json` como color de texto, cursor y paleta 1–7;
 - baja la opacidad del fondo a `0.7` (el resto de terminales sigue opaca).
 
-Al salir se restaura el tema original. Necesita `allow_remote_control yes` y `dynamic_background_opacity yes` en `kitty.conf`. `lavat` además arranca en modo gradiente con `accent` y `accentSoft`.
+Además `term-accent watch` vigila `theme.json`: si el wallpaper cambia y el acento dominante es otro, recolorea la ventana en vivo sin reiniciar el TUI. Al salir se restauran los colores originales de esa ventana y la opacidad. Necesita `allow_remote_control yes` y `dynamic_background_opacity yes` en `kitty.conf`.
+
+`lavat` corre en modo paleta (`-c cyan -k magenta -R 2`): la paleta 6 es el `accent` y la 5 el `accentSoft`, así que también cambia en vivo.
 
 ## Letra de Spotify
 

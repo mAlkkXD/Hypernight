@@ -717,9 +717,27 @@ def term_accent(action):
         pass
 
 
+def term_accent_watch():
+    """Lanza el vigilante que reaplica el accent si cambia el wallpaper."""
+    if not os.environ.get("KITTY_WINDOW_ID"):
+        return None
+    helper = os.path.expanduser("~/.local/bin/term-accent")
+    if not os.path.exists(helper):
+        return None
+    try:
+        return subprocess.Popen(
+            [helper, "watch"],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+    except OSError:
+        return None
+
+
 def run_tui(offset, use_viz):
     theme = load_theme()
     term_accent("apply")
+    watcher = term_accent_watch()
     cache = {}
     key = None
     lyrics = None
@@ -776,6 +794,12 @@ def run_tui(offset, use_viz):
     finally:
         if viz is not None:
             viz.stop()
+        if watcher is not None:
+            watcher.terminate()
+            try:
+                watcher.wait(timeout=2)
+            except subprocess.TimeoutExpired:
+                watcher.kill()
         term_accent("restore")
 
 

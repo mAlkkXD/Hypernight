@@ -3,7 +3,9 @@
 set -u
 
 term-accent apply
-cleanup() { term-accent restore; }
+term-accent watch &
+watcher=$!
+cleanup() { kill "$watcher" 2>/dev/null; term-accent restore; }
 trap cleanup EXIT
 trap 'exit 130' INT TERM
 
