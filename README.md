@@ -114,6 +114,19 @@ Además `term-accent watch` vigila `theme.json`: si el wallpaper cambia y el ace
 
 `lavat` corre en modo paleta (`-c cyan -k magenta -R 2`): la paleta 6 es el `accent` y la 5 el `accentSoft`, así que también cambia en vivo.
 
+## Modos de energía
+
+El control center (`Super+X`) tiene dos pestañas: **General** y **Energía**. Los modos se aplican al instante y no se guardan: cada sesión arranca en Equilibrado.
+
+| Modo | Qué hace |
+|---|---|
+| Ahorro de energía / Power Saver | perfil `power-saver` |
+| Equilibrado / Power Balanced | perfil `balanced` |
+| Rendimiento / Power Performance | perfil `performance` |
+| Maximus Gaming | perfil `performance` + todos los efectos de Hyprland apagados (blur, glow, sombras, animaciones, redondeo y opacidades a 1.0) + visualizador `cava` y animaciones de Quickshell pausados |
+
+`~/.local/bin/power-mode` aplica los cambios (`get`, `saver`, `balanced`, `performance`, `maximus`). Al salir de Maximus hace `hyprctl reload` y vuelve el config de Hyprland. `autostart.lua` arranca siempre en `balanced`.
+
 ## Letra de Spotify
 
 `home/.local/bin/lyrics` envuelve `lyrics-git` (LRCLIB) y sincroniza la letra con lo que suena en Spotify usando `playerctl`. La muestra en su idioma original, sin traducir.

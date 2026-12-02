@@ -89,6 +89,18 @@ ShellRoot {
             "lang.uiTitle": "Idioma de la interfaz",
             "lang.english": "English",
             "lang.spanish": "Español",
+            "tab.general": "General",
+            "tab.energy": "Energía",
+            "energy.title": "Energía",
+            "energy.hint": "Maximus Gaming apaga los efectos visuales y el visualizador para dejar toda la máquina al juego. Al salir se restauran los efectos.",
+            "energy.saver": "Ahorro de energía",
+            "energy.saverHint": "Máximo ahorro",
+            "energy.balanced": "Equilibrado",
+            "energy.balancedHint": "Uso diario",
+            "energy.performance": "Rendimiento",
+            "energy.performanceHint": "Más potencia",
+            "energy.maximus": "Maximus Gaming",
+            "energy.maximusHint": "Rendimiento bruto",
             "cal.today": "hoy",
             "status.pairing": "Emparejando...",
             "status.connecting": "Conectando...",
@@ -146,7 +158,19 @@ ShellRoot {
             "lang.kbTitle": "Keyboard language",
             "lang.uiTitle": "Interface language",
             "lang.english": "English",
-            "lang.spanish": "Spanish",
+            "lang.spanish": "Español",
+            "tab.general": "General",
+            "tab.energy": "Energy",
+            "energy.title": "Energy",
+            "energy.hint": "Maximus Gaming turns off visual effects and the visualizer so the whole machine is available to the game. Effects come back when you leave it.",
+            "energy.saver": "Power Saver",
+            "energy.saverHint": "Maximum savings",
+            "energy.balanced": "Power Balanced",
+            "energy.balancedHint": "Everyday use",
+            "energy.performance": "Power Performance",
+            "energy.performanceHint": "More power",
+            "energy.maximus": "Maximus Gaming",
+            "energy.maximusHint": "Raw performance",
             "cal.today": "today",
             "status.pairing": "Pairing...",
             "status.connecting": "Connecting...",
@@ -927,7 +951,7 @@ ShellRoot {
     // ------------------------------------------------------------ cava
     Process {
         id: cavaProc
-        command: ["cava", "-p", "/home/malkkxd/.config/hypr/cava.conf"]
+        command: ["/usr/bin/cava", "-p", "/home/malkkxd/.config/hypr/cava.conf"]
         running: true
         stdout: SplitParser {
             onRead: line => {
@@ -936,13 +960,61 @@ ShellRoot {
                     root.cavaValues = parts
             }
         }
-        onExited: cavaRetry.start()
+        onExited: {
+            if (!root.perfMode)
+                cavaRetry.start()
+        }
     }
 
     Timer {
         id: cavaRetry
         interval: 2500
-        onTriggered: cavaProc.running = true
+        onTriggered: {
+            if (!root.perfMode)
+                cavaProc.running = true
+        }
+    }
+
+    onPerfModeChanged: {
+        if (root.perfMode) {
+            cavaRetry.stop()
+            cavaProc.running = false
+        } else if (!cavaProc.running) {
+            cavaProc.running = true
+        }
+    }
+
+    // --------------------------------------------------------- energía
+    Process {
+        id: powerSetProc
+        onExited: root.refreshPowerMode()
+    }
+
+    Process {
+        id: powerGetProc
+        command: ["/home/malkkxd/.local/bin/power-mode", "get"]
+        stdout: SplitParser {
+            onRead: line => {
+                const mode = line.trim()
+                if (mode.length > 0)
+                    root.powerMode = mode
+            }
+        }
+    }
+
+    Timer {
+        interval: 3000
+        running: root.ccOpen && root.ccTab === 1
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: root.refreshPowerMode()
+    }
+
+    Timer {
+        interval: 1200
+        running: true
+        repeat: false
+        onTriggered: root.refreshPowerMode()
     }
 
     // --------------------------------------------------------- apagado
@@ -1078,6 +1150,7 @@ ShellRoot {
                                         : root.alpha(root.theme.outline, 0.14)
 
         Behavior on color {
+            enabled: !root.perfMode
             ColorAnimation { duration: 130 }
         }
 
@@ -1170,6 +1243,7 @@ ShellRoot {
                 opacity: (root.ccOpen && root.ccEntered) ? 1 : 0
 
                 Behavior on opacity {
+                    enabled: !root.perfMode
                     NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
                 }
 
@@ -1206,14 +1280,17 @@ ShellRoot {
                     yScale: (root.ccOpen && root.ccEntered) ? 1 : 0.96
 
                     Behavior on xScale {
+                        enabled: !root.perfMode
                         NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
                     }
                     Behavior on yScale {
+                        enabled: !root.perfMode
                         NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
                     }
                 }
 
                 Behavior on opacity {
+                    enabled: !root.perfMode
                     NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
                 }
 
@@ -1369,8 +1446,54 @@ ShellRoot {
                                 }
                             }
 
+                            // ------------------------------------------ pestañas
+                            Row {
+                                width: parent.width
+                                spacing: 8
+
+                                Repeater {
+                                    model: [
+                                        { label: root.t("tab.general"), index: 0 },
+                                        { label: root.t("tab.energy"), index: 1 }
+                                    ]
+
+                                    delegate: Rectangle {
+                                        required property var modelData
+                                        required property int index
+
+                                        readonly property bool selected: root.ccTab === modelData.index
+
+                                        width: (parent.width - 8) / 2
+                                        height: 30
+                                        radius: 9
+                                        color: selected ? root.alpha(root.theme.accent, 0.16)
+                                                        : root.alpha(root.theme.surface, 0.6)
+                                        border.width: 1
+                                        border.color: selected ? root.alpha(root.theme.accent, 0.55)
+                                                               : root.alpha(root.theme.outline, 0.14)
+
+                                        Text {
+                                            anchors.centerIn: parent
+                                            text: modelData.label
+                                            color: parent.selected ? root.theme.accent
+                                                                   : root.alpha(root.theme.text, 0.85)
+                                            font.family: root.mono
+                                            font.pixelSize: 9
+                                            font.bold: parent.selected
+                                        }
+
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: root.ccTab = modelData.index
+                                        }
+                                    }
+                                }
+                            }
+
                             // ------------------------------------------ media
                             Rectangle {
+                                visible: root.ccTab === 0
                                 id: mediaCard
                                 width: parent.width
                                 height: 82
@@ -1600,6 +1723,7 @@ ShellRoot {
 
                             // ------------------------------------------ sliders
                             CcSlider {
+                                visible: root.ccTab === 0
                                 width: parent.width
                                 icon: root.volumeMuted ? "\uf026"
                                                        : (root.volumePercent > 60 ? "\uf028" : "\uf027")
@@ -1608,6 +1732,7 @@ ShellRoot {
                             }
 
                             CcSlider {
+                                visible: root.ccTab === 0
                                 width: parent.width
                                 icon: "\uf185"
                                 value: root.brightness
@@ -1616,6 +1741,7 @@ ShellRoot {
 
                             // ------------------------------------------ toggles
                             Grid {
+                                visible: root.ccTab === 0
                                 width: parent.width
                                 columns: 3
                                 spacing: 8
@@ -1685,6 +1811,7 @@ ShellRoot {
 
                             // ------------------------------------------ acento
                             Column {
+                                visible: root.ccTab === 0
                                 width: parent.width
                                 spacing: 8
 
@@ -1811,6 +1938,7 @@ ShellRoot {
 
                             // ------------------------------------------ fondo
                             Column {
+                                visible: root.ccTab === 0
                                 width: parent.width
                                 spacing: 8
 
@@ -1883,6 +2011,7 @@ ShellRoot {
 
                             // ------------------------------------------ idioma
                             Column {
+                                visible: root.ccTab === 0
                                 width: parent.width
                                 spacing: 8
 
@@ -1959,6 +2088,7 @@ ShellRoot {
 
                             // ------------------------------------------ idioma ui
                             Column {
+                                visible: root.ccTab === 0
                                 width: parent.width
                                 spacing: 8
 
@@ -2035,6 +2165,7 @@ ShellRoot {
 
                             // ------------------------------------------ calendario
                             Column {
+                                visible: root.ccTab === 0
                                 width: parent.width
                                 spacing: 6
 
@@ -2201,6 +2332,7 @@ ShellRoot {
 
                             // ------------------------------------------ pie
                             Item {
+                                visible: root.ccTab === 0
                                 width: parent.width
                                 height: 18
 
@@ -2270,6 +2402,129 @@ ShellRoot {
                                     }
                                 }
 
+                            }
+
+                            // ------------------------------------------ energía
+                            Column {
+                                width: parent.width
+                                spacing: 10
+                                visible: root.ccTab === 1
+
+                                Item {
+                                    width: parent.width
+                                    height: 16
+
+                                    Text {
+                                        anchors.left: parent.left
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: root.t("energy.title")
+                                        color: root.theme.text
+                                        font.family: root.mono
+                                        font.pixelSize: 9
+                                        font.bold: true
+                                    }
+
+                                    Text {
+                                        anchors.right: parent.right
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: root.powerModeLabel()
+                                        color: root.alpha(root.theme.subtext, 0.7)
+                                        font.family: root.mono
+                                        font.pixelSize: 8
+                                    }
+                                }
+
+                                Grid {
+                                    width: parent.width
+                                    columns: 2
+                                    spacing: 8
+
+                                    Repeater {
+                                        model: [
+                                            { mode: "saver", label: "energy.saver",
+                                              hint: "energy.saverHint" },
+                                            { mode: "balanced", label: "energy.balanced",
+                                              hint: "energy.balancedHint" },
+                                            { mode: "performance", label: "energy.performance",
+                                              hint: "energy.performanceHint" },
+                                            { mode: "maximus", label: "energy.maximus",
+                                              hint: "energy.maximusHint" }
+                                        ]
+
+                                        delegate: Rectangle {
+                                            id: modeButton
+                                            required property var modelData
+
+                                            readonly property bool selected: root.powerMode === modelData.mode
+
+                                            width: (parent.width - 8) / 2
+                                            height: 52
+                                            radius: 10
+                                            color: selected ? root.alpha(root.theme.accent, 0.16)
+                                                            : root.alpha(root.theme.surface, 0.6)
+                                            border.width: 1
+                                            border.color: selected ? root.alpha(root.theme.accent, 0.55)
+                                                                   : root.alpha(root.theme.outline, 0.14)
+
+                                            Column {
+                                                anchors.left: parent.left
+                                                anchors.right: parent.right
+                                                anchors.leftMargin: 10
+                                                anchors.rightMargin: 22
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                spacing: 2
+
+                                                Text {
+                                                    width: parent.width
+                                                    text: root.t(modelData.label)
+                                                    color: modeButton.selected ? root.theme.accent
+                                                                                : root.alpha(root.theme.text, 0.88)
+                                                    font.family: root.mono
+                                                    font.pixelSize: 9
+                                                    font.bold: true
+                                                    elide: Text.ElideRight
+                                                }
+
+                                                Text {
+                                                    width: parent.width
+                                                    text: root.t(modelData.hint)
+                                                    color: root.alpha(root.theme.subtext, 0.75)
+                                                    font.family: root.mono
+                                                    font.pixelSize: 7
+                                                    elide: Text.ElideRight
+                                                }
+                                            }
+
+                                            Text {
+                                                anchors.top: parent.top
+                                                anchors.right: parent.right
+                                                anchors.topMargin: 8
+                                                anchors.rightMargin: 8
+                                                visible: modeButton.selected
+                                                text: "\uf00c"
+                                                color: root.theme.accent
+                                                font.family: root.mono
+                                                font.pixelSize: 8
+                                            }
+
+                                            MouseArea {
+                                                anchors.fill: parent
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: root.setPowerMode(modelData.mode)
+                                            }
+                                        }
+                                    }
+                                }
+
+                                Text {
+                                    width: parent.width
+                                    wrapMode: Text.WordWrap
+                                    text: root.t("energy.hint")
+                                    color: root.alpha(root.theme.subtext, 0.7)
+                                    font.family: root.mono
+                                    font.pixelSize: 8
+                                    lineHeight: 1.25
+                                }
                             }
                         }
                     }
@@ -2385,6 +2640,7 @@ ShellRoot {
                     readonly property var hexLayout: root.hexLayoutFor(root.wallpapers.length, width, height)
 
                     Behavior on opacity {
+                        enabled: !root.perfMode
                         NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
                     }
 
@@ -2409,9 +2665,11 @@ ShellRoot {
                             scale: hexHover.hovered ? 1.05 : 1
 
                             Behavior on opacity {
+                                enabled: !root.perfMode
                                 NumberAnimation { duration: 130 }
                             }
                             Behavior on scale {
+                                enabled: !root.perfMode
                                 NumberAnimation { duration: 130; easing.type: Easing.OutCubic }
                             }
 
@@ -2467,6 +2725,9 @@ ShellRoot {
     property bool dnd: false
     property bool keepAwake: false
     property int ccMonthOffset: 0
+    property int ccTab: 0
+    property string powerMode: "balanced"
+    readonly property bool perfMode: root.powerMode === "maximus"
 
     readonly property var btAdapterCC: Bluetooth.defaultAdapter
     readonly property var mediaPlayer: {
@@ -2546,6 +2807,8 @@ ShellRoot {
         function onCcOpenChanged() {
             if (root.ccOpen) {
                 root.ccVisible = true
+                root.ccTab = 0
+                root.refreshPowerMode()
             } else {
                 ccCloseTimer.restart()
             }
@@ -2620,6 +2883,29 @@ ShellRoot {
     function setBrightness(percent) {
         root.brightness = Math.round(percent)
         root.pendingBrightness = Math.round(percent)
+    }
+
+    function powerModeLabel() {
+        switch (root.powerMode) {
+        case "saver":
+            return root.t("energy.saver")
+        case "performance":
+            return root.t("energy.performance")
+        case "maximus":
+            return root.t("energy.maximus")
+        }
+        return root.t("energy.balanced")
+    }
+
+    function refreshPowerMode() {
+        if (!powerGetProc.running)
+            powerGetProc.running = true
+    }
+
+    function setPowerMode(mode) {
+        root.powerMode = mode
+        powerSetProc.command = ["/home/malkkxd/.local/bin/power-mode", mode]
+        powerSetProc.running = true
     }
 
     function monthLabel(date) {
@@ -2795,6 +3081,14 @@ ShellRoot {
             root.setKeyboardLayout(i)
         }
 
+        function tab(i: int): void {
+            root.ccTab = (i === 1) ? 1 : 0
+        }
+
+        function power(mode: string): void {
+            root.setPowerMode(mode)
+        }
+
         function accent(hex: string): void {
             root.setAccent(hex)
         }
@@ -2958,6 +3252,7 @@ ShellRoot {
                                                   : root.alpha(root.theme.outline, 0.22)
 
                                 Behavior on color {
+                                    enabled: !root.perfMode
                                     ColorAnimation { duration: 120 }
                                 }
 
@@ -3167,6 +3462,7 @@ ShellRoot {
                     width: contentWidth + 20
 
                     Behavior on width {
+                        enabled: !root.perfMode
                         NumberAnimation { duration: 110; easing.type: Easing.OutCubic }
                     }
                     radius: 13
@@ -3462,6 +3758,7 @@ ShellRoot {
                                                : root.alpha(root.theme.subtext, 0.8)
 
                                     Behavior on x {
+                                        enabled: !root.perfMode
                                         NumberAnimation { duration: 120 }
                                     }
                                 }

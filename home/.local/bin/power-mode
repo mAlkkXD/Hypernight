@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+# power-mode: modos de energía del Control Center.
+#
+#   power-mode get
+#   power-mode saver|balanced|performance|maximus
+#
+# saver/balanced/performance cambian el perfil del sistema y dejan los efectos
+# visuales encendidos. maximus pone el perfil en performance y apaga todos los
+# efectos de Hyprland; la marca en XDG_RUNTIME_DIR permite a Quickshell saber
+# que sigue activo y restaurar todo al salir.
+set -u
+
+marker="${XDG_RUNTIME_DIR:-/tmp}/hypernight-power-mode"
+
+set_profile() {
+    command -v powerprofilesctl >/dev/null 2>&1 || return 0
+    powerprofilesctl set "$1" >/dev/null 2>&1 || true
+}
+
+leave_maximus() {
+    if [ -f "$marker" ]; then
+        # el config de Hyprland vuelve a aplicar blur/glow/animaciones/rounding
+        hyprctl reload >/dev/null 2>&1 || true
+        rm -f "$marker"
+    fi
+}
+
+enter_maximus() {
+    hyprctl eval 'hl.config({ decoration = { blur = { enabled = false }, glow = { enabled = false }, shadow = { enabled = false }, rounding = 0, active_opacity = 1.0, inactive_opacity = 1.0 }, animations = { enabled = false } })' >/dev/null 2>&1 || true
+    set_profile performance
+    : > "$marker"
+}
+
+case "${1:-get}" in
+    get)
+        if [ -f "$marker" ]; then
+            echo maximus
+        else
+            case "$(powerprofilesctl get 2>/dev/null || true)" in
+                power-saver) echo saver ;;
+                performance) echo performance ;;
+                *) echo balanced ;;
+            esac
+        fi
+        ;;
+    saver)
+        leave_maximus
+        set_profile power-saver
+        ;;
+    balanced)
+        leave_maximus
+        set_profile balanced
+        ;;
+    performance)
+        leave_maximus
+        set_profile performance
+        ;;
+    maximus)
+        enter_maximus
+        echo maximus
+        ;;
+    *)
+        echo "uso: power-mode [get|saver|balanced|performance|maximus]" >&2
+        exit 2
+        ;;
+esac

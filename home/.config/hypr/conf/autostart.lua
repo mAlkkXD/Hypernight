@@ -13,4 +13,7 @@ hl.on("hyprland.start", function()
 
     -- Fondo (restaura el elegido en Quickshell, o el default)
     hl.exec_cmd("~/.config/hypr/scripts/wallpaper.sh restore")
+
+    -- Perfil de energía: cada sesión arranca en Equilibrado
+    hl.exec_cmd("~/.local/bin/power-mode balanced")
 end)
