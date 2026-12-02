@@ -65,6 +65,7 @@ grim slurp swappy wl-clipboard cliphist hyprshot
 hypridle hyprlock wlogout
 networkmanager bluez bluez-utils
 brightnessctl playerctl lyrics-git python-pillow
+upower lm_sensors hyprsunset
 fastfetch intel-gpu-tools
 pipewire wireplumber pipewire-pulse
 xdg-desktop-portal-hyprland xdg-desktop-portal-gtk
@@ -116,7 +117,7 @@ Además `term-accent watch` vigila `theme.json`: si el wallpaper cambia y el ace
 
 ## Modos de energía
 
-El control center (`Super+X`) tiene dos pestañas: **General** y **Energía**. Los modos se aplican al instante y no se guardan: cada sesión arranca en Equilibrado.
+El control center (`Super+X`) tiene tres pestañas: **General**, **Energía** y **Sistema**. Los modos se aplican al instante y no se guardan: cada sesión arranca en Equilibrado.
 
 | Modo | Qué hace |
 |---|---|
@@ -126,6 +127,21 @@ El control center (`Super+X`) tiene dos pestañas: **General** y **Energía**. L
 | Maximus Gaming | perfil `performance` + todos los efectos de Hyprland apagados (blur, glow, sombras, animaciones, redondeo y opacidades a 1.0) + visualizador `cava` y animaciones de Quickshell pausados |
 
 `~/.local/bin/power-mode` aplica los cambios (`get`, `saver`, `balanced`, `performance`, `maximus`). Al salir de Maximus hace `hyprctl reload` y vuelve el config de Hyprland. `autostart.lua` arranca siempre en `balanced`.
+
+## Pestaña Sistema
+
+La tercera pestaña del control center reúne el estado del portátil. Solo refresca mientras está abierta: cada 3 s consulta `nmcli`, `upower`, `sensors -j`, `wpctl` y los dispositivos de audio.
+
+| Sección | Qué muestra y qué permite |
+|---|---|
+| Red | Lista Wi-Fi con señal, seguridad y red activa. Conectar, desconectar, campo de contraseña para redes nuevas, IP local y botón de refresco |
+| Audio | Salidas y entradas de PipeWire (`pactl`), dispositivo predeterminado, volumen y mute del micrófono |
+| Batería | Tiempo restante o de carga, consumo, salud, ciclos y límite de carga actual. Solo lectura |
+| Térmica | CPU, NVMe y Wi-Fi en °C, y RPM del ventilador `dell_smm`. Solo lectura |
+| Luz nocturna | Interruptor y temperatura de color de 3000 a 6500 K con `hyprsunset`. Se guarda en `settings.json` |
+| Sesión | Bloquear, suspender, reiniciar y apagar. Reiniciar y apagar piden confirmación |
+
+El ventilador no escribe PWM y el límite de carga no se modifica: ambos se muestran para no pelearse con el EC/BIOS. `hyprsunset` se arranca solo cuando la luz nocturna está encendida.
 
 ## Letra de Spotify
 

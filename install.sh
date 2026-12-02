@@ -41,6 +41,7 @@ PKGS=(
     hypridle hyprlock wlogout
     networkmanager bluez bluez-utils
     brightnessctl playerctl lyrics-git
+    upower lm_sensors hyprsunset
     fastfetch intel-gpu-tools
     pipewire wireplumber pipewire-pulse
     xdg-desktop-portal-hyprland xdg-desktop-portal-gtk

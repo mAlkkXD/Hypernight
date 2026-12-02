@@ -41,6 +41,9 @@ ShellRoot {
     property var audioSources: []
     property string audioDefaultSink: ""
     property string audioDefaultSource: ""
+    property int micVolume: 0
+    property bool micMuted: false
+    property real pendingMicVolume: -1
     property var prevCpu: ({ total: 0, idle: 0 })
 
     readonly property string mono: "JetBrainsMono Nerd Font"
@@ -101,6 +104,57 @@ ShellRoot {
             "energy.performanceHint": "Más potencia",
             "energy.maximus": "Maximus Gaming",
             "energy.maximusHint": "Rendimiento bruto",
+            "tab.system": "Sistema",
+            "sys.network": "Red",
+            "sys.wifi": "Wi-Fi",
+            "sys.refresh": "Actualizar",
+            "sys.connect": "Conectar",
+            "sys.disconnect": "Desconectar",
+            "sys.password": "Contraseña",
+            "sys.cancel": "Cancelar",
+            "sys.ip": "IP",
+            "sys.noNetworks": "No hay redes",
+            "sys.wifiError": "No se pudo conectar",
+            "sys.output": "Salida",
+            "sys.input": "Entrada",
+            "sys.mic": "Micrófono",
+            "sys.micMuted": "Micrófono silenciado",
+            "sys.noOutputs": "No hay salidas",
+            "sys.noInputs": "No hay entradas",
+            "sys.battery": "Batería",
+            "sys.timeLeft": "Tiempo restante",
+            "sys.timeFull": "Tiempo para completar",
+            "sys.powerDraw": "Consumo",
+            "sys.health": "Salud",
+            "sys.cycles": "Ciclos",
+            "sys.chargeLimit": "Límite de carga",
+            "sys.charging": "Cargando",
+            "sys.discharging": "Descargando",
+            "sys.full": "Completa",
+            "sys.unknown": "—",
+            "sys.thermal": "Térmica",
+            "sys.cpuTemp": "CPU",
+            "sys.nvmeTemp": "NVMe",
+            "sys.wifiTemp": "Wi-Fi",
+            "sys.fan": "Ventilador",
+            "sys.readOnly": "Solo lectura",
+            "sys.nightLight": "Luz nocturna",
+            "sys.nightOff": "Apagada",
+            "sys.nightOn": "Encendida",
+            "sys.nightTemp": "Temperatura",
+            "sys.session": "Sesión",
+            "sys.lock": "Bloquear",
+            "sys.suspend": "Suspender",
+            "sys.reboot": "Reiniciar",
+            "sys.shutdown": "Apagar",
+            "sys.confirm": "¿Seguro?",
+            "sys.sessionHint": "Pulsa otra vez para confirmar",
+            "sys.disconnected": "Sin conexión",
+            "sys.pending": "En espera",
+            "sys.empty": "Vacía",
+            "sys.nightHint": "Reduce la luz azul por la noche",
+            "sys.rpm": "RPM",
+            "sys.noBattery": "Sin batería",
             "cal.today": "hoy",
             "status.pairing": "Emparejando...",
             "status.connecting": "Conectando...",
@@ -171,6 +225,57 @@ ShellRoot {
             "energy.performanceHint": "More power",
             "energy.maximus": "Maximus Gaming",
             "energy.maximusHint": "Raw performance",
+            "tab.system": "System",
+            "sys.network": "Network",
+            "sys.wifi": "Wi-Fi",
+            "sys.refresh": "Refresh",
+            "sys.connect": "Connect",
+            "sys.disconnect": "Disconnect",
+            "sys.password": "Password",
+            "sys.cancel": "Cancel",
+            "sys.ip": "IP",
+            "sys.noNetworks": "No networks",
+            "sys.wifiError": "Could not connect",
+            "sys.output": "Output",
+            "sys.input": "Input",
+            "sys.mic": "Microphone",
+            "sys.micMuted": "Microphone muted",
+            "sys.noOutputs": "No outputs",
+            "sys.noInputs": "No inputs",
+            "sys.battery": "Battery",
+            "sys.timeLeft": "Time left",
+            "sys.timeFull": "Time to full",
+            "sys.powerDraw": "Power draw",
+            "sys.health": "Health",
+            "sys.cycles": "Cycles",
+            "sys.chargeLimit": "Charge limit",
+            "sys.charging": "Charging",
+            "sys.discharging": "Discharging",
+            "sys.full": "Full",
+            "sys.unknown": "—",
+            "sys.thermal": "Thermals",
+            "sys.cpuTemp": "CPU",
+            "sys.nvmeTemp": "NVMe",
+            "sys.wifiTemp": "Wi-Fi",
+            "sys.fan": "Fan",
+            "sys.readOnly": "Read-only",
+            "sys.nightLight": "Night light",
+            "sys.nightOff": "Off",
+            "sys.nightOn": "On",
+            "sys.nightTemp": "Temperature",
+            "sys.session": "Session",
+            "sys.lock": "Lock",
+            "sys.suspend": "Suspend",
+            "sys.reboot": "Reboot",
+            "sys.shutdown": "Shut down",
+            "sys.confirm": "Are you sure?",
+            "sys.sessionHint": "Press again to confirm",
+            "sys.disconnected": "Disconnected",
+            "sys.pending": "Pending",
+            "sys.empty": "Empty",
+            "sys.nightHint": "Cuts blue light at night",
+            "sys.rpm": "RPM",
+            "sys.noBattery": "No battery",
             "cal.today": "today",
             "status.pairing": "Pairing...",
             "status.connecting": "Connecting...",
@@ -595,6 +700,15 @@ ShellRoot {
                     root.uiLanguage = s.uiLanguage
                     root.uiLanguageInitialized = true
                 }
+                if (!root.nightLightInitialized) {
+                    if (typeof s.nightLightOn === "boolean")
+                        root.nightLightOn = s.nightLightOn
+                    if (typeof s.nightLightTemp === "number")
+                        root.nightLightTemp = Math.max(3000, Math.min(6500,
+                            Math.round(s.nightLightTemp)))
+                    root.nightLightInitialized = true
+                    nightLightApplyTimer.restart()
+                }
             } catch (e) {
             }
         }
@@ -1017,6 +1131,146 @@ ShellRoot {
         onTriggered: root.refreshPowerMode()
     }
 
+    // ---------------------------------------------------------- sistema
+    Process {
+        id: wifiListProc
+        command: ["bash", "-c",
+                  "echo '--WIFI--'; nmcli -t -f IN-USE,SSID,SIGNAL,SECURITY dev wifi list --rescan no 2>/dev/null; "
+                  + "echo '--SAVED--'; nmcli -t -f NAME,TYPE connection show 2>/dev/null; "
+                  + "echo '--IFACE--'; nmcli -t -f DEVICE,TYPE device status 2>/dev/null | awk -F: '$2==\"wifi\" {print $1; exit}'"]
+        stdout: StdioCollector {
+            onStreamFinished: root.parseWifi(this.text)
+        }
+    }
+
+    Process {
+        id: wifiIpProc
+        command: ["bash", "-c",
+                  "ip -4 route get 1.1.1.1 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i==\"src\") {print $(i+1); exit}}'"]
+        stdout: StdioCollector {
+            onStreamFinished: root.parseWifiIp(this.text)
+        }
+    }
+
+    Process {
+        id: wifiConnectProc
+        command: ["nmcli", "--wait", "30", "device", "wifi", "connect", ""]
+        onExited: {
+            root.wifiConnecting = false
+            if (exitCode !== 0) {
+                root.wifiError = root.t("sys.wifiError")
+                root.wifiPasswordFor = ""
+            }
+            root.refreshWifi()
+        }
+    }
+
+    Process {
+        id: wifiDisconnectProc
+        command: ["nmcli", "device", "disconnect", ""]
+        onExited: root.refreshWifi()
+    }
+
+    Process {
+        id: wifiForgetProc
+        command: ["nmcli", "connection", "delete", ""]
+        onExited: root.refreshWifi()
+    }
+
+    Process {
+        id: batteryInfoProc
+        command: ["bash", "-c",
+                  "d=$(upower -e 2>/dev/null | grep -m1 BAT); [ -n \"$d\" ] && upower -i \"$d\""]
+        stdout: StdioCollector {
+            onStreamFinished: root.parseBattery(this.text)
+        }
+    }
+
+    Process {
+        id: thermalProc
+        command: ["sensors", "-j"]
+        stdout: StdioCollector {
+            onStreamFinished: root.parseThermal(this.text)
+        }
+    }
+
+    Process {
+        id: micGetProc
+        command: ["wpctl", "get-volume", "@DEFAULT_AUDIO_SOURCE@"]
+        stdout: StdioCollector {
+            onStreamFinished: root.parseMic(this.text)
+        }
+    }
+
+    Process {
+        id: micSetProc
+        command: ["wpctl", "set-volume", "@DEFAULT_AUDIO_SOURCE@", "50%"]
+        onExited: root.refreshMic()
+    }
+
+    Process {
+        id: micMuteProc
+        command: ["wpctl", "set-mute", "@DEFAULT_AUDIO_SOURCE@", "toggle"]
+        onExited: root.refreshMic()
+    }
+
+    Process {
+        id: hyprSunSetCmd
+        command: ["bash", "-c", "true"]
+    }
+
+    Process {
+        id: sessionProc
+        onExited: root.ccOpen = false
+    }
+
+    Timer {
+        interval: 3000
+        running: root.ccOpen && root.ccTab === 2
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: root.refreshSystem()
+    }
+
+    Timer {
+        id: nightLightApplyTimer
+        interval: 250
+        repeat: false
+        onTriggered: root.applyNightLight()
+    }
+
+    Timer {
+        id: nightLightSaveTimer
+        interval: 450
+        repeat: false
+        onTriggered: root.saveNightLight()
+    }
+
+    Timer {
+        id: micVolumeTimer
+        interval: 110
+        repeat: false
+        running: root.pendingMicVolume >= 0
+        onTriggered: {
+            if (root.pendingMicVolume < 0)
+                return
+            micSetProc.command = ["bash", "-c",
+                "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ 0; "
+                + "wpctl set-volume -l 1 @DEFAULT_AUDIO_SOURCE@ "
+                + root.pendingMicVolume + "%"]
+            micSetProc.running = true
+            root.micMuted = false
+            root.pendingMicVolume = -1
+        }
+    }
+
+    Timer {
+        id: sessionConfirmTimer
+        interval: 3500
+        repeat: false
+        onTriggered: root.pendingSession = ""
+    }
+
     // --------------------------------------------------------- apagado
     Process {
         id: wlogoutProc
@@ -1033,7 +1287,10 @@ ShellRoot {
         id: sliderRoot
         property string icon: ""
         property real value: 0
+        property real minValue: 0
         property real maxValue: 100
+        property real step: 5
+        property string suffix: "%"
         signal moved(real value)
 
         implicitHeight: 30
@@ -1055,7 +1312,7 @@ ShellRoot {
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
             width: 36
-            text: Math.round(sliderRoot.value) + "%"
+            text: Math.round(sliderRoot.value) + sliderRoot.suffix
             color: root.theme.text
             font.family: root.mono
             font.pixelSize: 9
@@ -1072,7 +1329,9 @@ ShellRoot {
             height: 28
             color: "transparent"
 
-            readonly property real ratio: Math.max(0, Math.min(1, sliderRoot.value / Math.max(1, sliderRoot.maxValue)))
+            readonly property real ratio: Math.max(0, Math.min(1,
+                (sliderRoot.value - sliderRoot.minValue)
+                / Math.max(1, sliderRoot.maxValue - sliderRoot.minValue)))
 
             Rectangle {
                 anchors.fill: parent
@@ -1117,7 +1376,8 @@ ShellRoot {
 
                 function apply(x) {
                     const ratio = Math.max(0, Math.min(1, x / width))
-                    sliderRoot.moved(ratio * sliderRoot.maxValue)
+                    sliderRoot.moved(sliderRoot.minValue
+                        + ratio * (sliderRoot.maxValue - sliderRoot.minValue))
                 }
 
                 onPressed: mouse => apply(mouse.x)
@@ -1126,8 +1386,10 @@ ShellRoot {
                         apply(mouse.x)
                 }
                 onWheel: wheel => {
-                    const next = sliderRoot.value + (wheel.angleDelta.y > 0 ? 5 : -5)
-                    sliderRoot.moved(Math.max(0, Math.min(sliderRoot.maxValue, next)))
+                    const next = sliderRoot.value
+                        + (wheel.angleDelta.y > 0 ? sliderRoot.step : -sliderRoot.step)
+                    sliderRoot.moved(Math.max(sliderRoot.minValue,
+                        Math.min(sliderRoot.maxValue, next)))
                 }
             }
         }
@@ -1454,7 +1716,8 @@ ShellRoot {
                                 Repeater {
                                     model: [
                                         { label: root.t("tab.general"), index: 0 },
-                                        { label: root.t("tab.energy"), index: 1 }
+                                        { label: root.t("tab.energy"), index: 1 },
+                                        { label: root.t("tab.system"), index: 2 }
                                     ]
 
                                     delegate: Rectangle {
@@ -1463,7 +1726,7 @@ ShellRoot {
 
                                         readonly property bool selected: root.ccTab === modelData.index
 
-                                        width: (parent.width - 8) / 2
+                                        width: (parent.width - 16) / 3
                                         height: 30
                                         radius: 9
                                         color: selected ? root.alpha(root.theme.accent, 0.16)
@@ -2526,6 +2789,1113 @@ ShellRoot {
                                     lineHeight: 1.25
                                 }
                             }
+
+                            // ------------------------------------------ sistema
+                            Column {
+                                width: parent.width
+                                spacing: 10
+                                visible: root.ccTab === 2
+
+                                // ------------------------------------------ red
+                                Item {
+                                    width: parent.width
+                                    height: 16
+
+                                    Text {
+                                        anchors.left: parent.left
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: root.t("sys.network")
+                                        color: root.theme.text
+                                        font.family: root.mono
+                                        font.pixelSize: 9
+                                        font.bold: true
+                                    }
+
+                                    Text {
+                                        anchors.right: parent.right
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        width: parent.width * 0.58
+                                        text: root.wifiOn
+                                              ? (root.wifiActiveName !== ""
+                                                     ? root.wifiActiveName
+                                                     : root.t("sys.disconnected"))
+                                              : root.t("toggles.off")
+                                        color: root.alpha(root.theme.subtext, 0.7)
+                                        font.family: root.mono
+                                        font.pixelSize: 8
+                                        horizontalAlignment: Text.AlignRight
+                                        elide: Text.ElideRight
+                                    }
+                                }
+
+                                Rectangle {
+                                    width: parent.width
+                                    height: wifiColumn.implicitHeight + 16
+                                    radius: 10
+                                    color: root.alpha(root.theme.surface, 0.5)
+                                    border.width: 1
+                                    border.color: root.alpha(root.theme.outline, 0.14)
+
+                                    Column {
+                                        id: wifiColumn
+                                        anchors.left: parent.left
+                                        anchors.right: parent.right
+                                        anchors.top: parent.top
+                                        anchors.margins: 8
+                                        spacing: 5
+
+                                        Item {
+                                            width: parent.width
+                                            height: 14
+
+                                            Text {
+                                                anchors.left: parent.left
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                width: parent.width - 20
+                                                text: root.t("sys.ip") + "  "
+                                                      + (root.wifiIp !== "" ? root.wifiIp
+                                                                            : root.t("sys.unknown"))
+                                                color: root.alpha(root.theme.subtext, 0.75)
+                                                font.family: root.mono
+                                                font.pixelSize: 8
+                                                elide: Text.ElideRight
+                                            }
+
+                                            Text {
+                                                anchors.right: parent.right
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                text: "\uf021"
+                                                color: wifiRefreshHover.hovered ? root.theme.accent
+                                                                                : root.alpha(root.theme.subtext, 0.7)
+                                                font.family: root.mono
+                                                font.pixelSize: 10
+
+                                                HoverHandler {
+                                                    id: wifiRefreshHover
+                                                    cursorShape: Qt.PointingHandCursor
+                                                }
+
+                                                TapHandler {
+                                                    onTapped: root.refreshWifi()
+                                                }
+                                            }
+                                        }
+
+                                        Text {
+                                            visible: root.wifiError !== ""
+                                            width: parent.width
+                                            text: root.wifiError
+                                            color: root.theme.red
+                                            font.family: root.mono
+                                            font.pixelSize: 8
+                                            elide: Text.ElideRight
+                                        }
+
+                                        Text {
+                                            visible: root.wifiNetworks.length === 0
+                                            width: parent.width
+                                            text: root.t("sys.noNetworks")
+                                            color: root.alpha(root.theme.subtext, 0.6)
+                                            font.family: root.mono
+                                            font.pixelSize: 8
+                                        }
+
+                                        Repeater {
+                                            model: root.wifiNetworks.slice(0, 7)
+
+                                            delegate: Column {
+                                                required property var modelData
+                                                width: parent.width
+                                                spacing: 4
+
+                                                Rectangle {
+                                                    width: parent.width
+                                                    height: 27
+                                                    radius: 7
+                                                    color: modelData.active
+                                                           ? root.alpha(root.theme.accent, 0.12)
+                                                           : (wifiRowHover.hovered
+                                                                  ? root.alpha(root.theme.accent, 0.07)
+                                                                  : "transparent")
+                                                    border.width: modelData.active ? 1 : 0
+                                                    border.color: root.alpha(root.theme.accent, 0.35)
+
+                                                    Item {
+                                                        anchors.fill: parent
+
+                                                        Text {
+                                                            id: wifiIcon
+                                                            anchors.left: parent.left
+                                                            anchors.leftMargin: 7
+                                                            anchors.verticalCenter: parent.verticalCenter
+                                                            text: "\uf1eb"
+                                                            color: modelData.active ? root.theme.accent
+                                                                                    : root.alpha(root.theme.subtext, 0.7)
+                                                            font.family: root.mono
+                                                            font.pixelSize: 10
+                                                        }
+
+                                                        Text {
+                                                            anchors.left: wifiIcon.right
+                                                            anchors.leftMargin: 6
+                                                            anchors.right: wifiSig.left
+                                                            anchors.rightMargin: 6
+                                                            anchors.verticalCenter: parent.verticalCenter
+                                                            text: modelData.ssid
+                                                            color: modelData.active ? root.theme.text
+                                                                                    : root.alpha(root.theme.text, 0.85)
+                                                            font.family: root.mono
+                                                            font.pixelSize: 8
+                                                            elide: Text.ElideRight
+                                                        }
+
+                                                        Text {
+                                                            anchors.right: wifiSig.left
+                                                            anchors.rightMargin: 6
+                                                            anchors.verticalCenter: parent.verticalCenter
+                                                            visible: modelData.security !== ""
+                                                            text: "\uf023"
+                                                            color: root.alpha(root.theme.subtext, 0.55)
+                                                            font.family: root.mono
+                                                            font.pixelSize: 7
+                                                        }
+
+                                                        Text {
+                                                            id: wifiSig
+                                                            anchors.right: parent.right
+                                                            anchors.rightMargin: 7
+                                                            anchors.verticalCenter: parent.verticalCenter
+                                                            text: modelData.active ? "\uf00c"
+                                                                                   : (modelData.signal + "%")
+                                                            color: modelData.active ? root.theme.accent
+                                                                                    : root.alpha(root.theme.subtext, 0.65)
+                                                            font.family: root.mono
+                                                            font.pixelSize: 7
+                                                        }
+                                                    }
+
+                                                    HoverHandler {
+                                                        id: wifiRowHover
+                                                        cursorShape: Qt.PointingHandCursor
+                                                    }
+
+                                                    TapHandler {
+                                                        onTapped: root.wifiTap(modelData)
+                                                    }
+                                                }
+
+                                                Rectangle {
+                                                    visible: root.wifiPasswordFor === modelData.ssid
+                                                    width: parent.width
+                                                    height: 27
+                                                    radius: 7
+                                                    color: root.alpha(root.theme.bg, 0.55)
+                                                    border.width: 1
+                                                    border.color: root.alpha(root.theme.accent, 0.35)
+
+                                                    Item {
+                                                        anchors.fill: parent
+                                                        anchors.margins: 4
+
+                                                        Rectangle {
+                                                            id: passBox
+                                                            anchors.left: parent.left
+                                                            anchors.right: passActions.left
+                                                            anchors.rightMargin: 4
+                                                            anchors.top: parent.top
+                                                            anchors.bottom: parent.bottom
+                                                            radius: 5
+                                                            color: root.alpha(root.theme.surfaceHigh, 0.6)
+
+                                                            TextInput {
+                                                                id: passInput
+                                                                anchors.fill: parent
+                                                                anchors.leftMargin: 6
+                                                                anchors.rightMargin: 6
+                                                                verticalAlignment: TextInput.AlignVCenter
+                                                                color: root.theme.text
+                                                                selectionColor: root.alpha(root.theme.accent, 0.35)
+                                                                selectedTextColor: root.theme.text
+                                                                font.family: root.mono
+                                                                font.pixelSize: 8
+                                                                echoMode: TextInput.Password
+                                                                passwordCharacter: "•"
+                                                                focus: root.wifiPasswordFor === modelData.ssid
+                                                                onAccepted: root.wifiConnect(modelData.ssid, text)
+                                                            }
+
+                                                            Text {
+                                                                anchors.fill: parent
+                                                                anchors.leftMargin: 6
+                                                                anchors.rightMargin: 6
+                                                                verticalAlignment: Text.AlignVCenter
+                                                                visible: passInput.text.length === 0
+                                                                text: root.t("sys.password")
+                                                                color: root.alpha(root.theme.subtext, 0.45)
+                                                                font.family: root.mono
+                                                                font.pixelSize: 8
+                                                            }
+                                                        }
+
+                                                        Row {
+                                                            id: passActions
+                                                            anchors.right: parent.right
+                                                            anchors.verticalCenter: parent.verticalCenter
+                                                            spacing: 8
+
+                                                            Text {
+                                                                text: root.wifiConnecting ? "\uf110" : "\uf00c"
+                                                                color: root.theme.accent
+                                                                font.family: root.mono
+                                                                font.pixelSize: 10
+
+                                                                TapHandler {
+                                                                    onTapped: root.wifiConnect(modelData.ssid, passInput.text)
+                                                                }
+                                                            }
+
+                                                            Text {
+                                                                text: "\uf00d"
+                                                                color: root.alpha(root.theme.subtext, 0.7)
+                                                                font.family: root.mono
+                                                                font.pixelSize: 10
+
+                                                                TapHandler {
+                                                                    onTapped: root.wifiPasswordFor = ""
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+
+                                // ------------------------------------------ audio
+                                Item {
+                                    width: parent.width
+                                    height: 16
+
+                                    Text {
+                                        anchors.left: parent.left
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: root.t("audio.title")
+                                        color: root.theme.text
+                                        font.family: root.mono
+                                        font.pixelSize: 9
+                                        font.bold: true
+                                    }
+                                }
+
+                                Rectangle {
+                                    width: parent.width
+                                    height: audioColumn.implicitHeight + 16
+                                    radius: 10
+                                    color: root.alpha(root.theme.surface, 0.5)
+                                    border.width: 1
+                                    border.color: root.alpha(root.theme.outline, 0.14)
+
+                                    Column {
+                                        id: audioColumn
+                                        anchors.left: parent.left
+                                        anchors.right: parent.right
+                                        anchors.top: parent.top
+                                        anchors.margins: 8
+                                        spacing: 4
+
+                                        Text {
+                                            width: parent.width
+                                            text: root.t("sys.output")
+                                            color: root.alpha(root.theme.subtext, 0.7)
+                                            font.family: root.mono
+                                            font.pixelSize: 7
+                                            font.bold: true
+                                        }
+
+                                        Text {
+                                            visible: root.audioSinks.length === 0
+                                            width: parent.width
+                                            text: root.t("sys.noOutputs")
+                                            color: root.alpha(root.theme.subtext, 0.55)
+                                            font.family: root.mono
+                                            font.pixelSize: 8
+                                        }
+
+                                        Repeater {
+                                            model: root.audioSinks
+
+                                            delegate: Rectangle {
+                                                required property var modelData
+                                                readonly property bool selected: root.audioDefaultSink === modelData.name
+
+                                                width: parent.width
+                                                height: 26
+                                                radius: 7
+                                                color: selected
+                                                       ? root.alpha(root.theme.accent, 0.12)
+                                                       : (outHover.hovered
+                                                              ? root.alpha(root.theme.accent, 0.07)
+                                                              : "transparent")
+
+                                                Item {
+                                                    anchors.fill: parent
+
+                                                    Text {
+                                                        id: outIcon
+                                                        anchors.left: parent.left
+                                                        anchors.leftMargin: 7
+                                                        anchors.verticalCenter: parent.verticalCenter
+                                                        text: root.audioIcon(modelData, true)
+                                                        color: selected ? root.theme.accent
+                                                                        : root.alpha(root.theme.subtext, 0.75)
+                                                        font.family: root.mono
+                                                        font.pixelSize: 9
+                                                    }
+
+                                                    Text {
+                                                        anchors.left: outIcon.right
+                                                        anchors.leftMargin: 6
+                                                        anchors.right: parent.right
+                                                        anchors.rightMargin: 7
+                                                        anchors.verticalCenter: parent.verticalCenter
+                                                        text: root.audioLabel(modelData)
+                                                        color: selected ? root.theme.text
+                                                                        : root.alpha(root.theme.text, 0.82)
+                                                        font.family: root.mono
+                                                        font.pixelSize: 8
+                                                        elide: Text.ElideRight
+                                                    }
+                                                }
+
+                                                HoverHandler {
+                                                    id: outHover
+                                                    cursorShape: Qt.PointingHandCursor
+                                                }
+
+                                                TapHandler {
+                                                    onTapped: root.setAudioSink(modelData.name)
+                                                }
+                                            }
+                                        }
+
+                                        Rectangle {
+                                            width: parent.width
+                                            height: 1
+                                            color: root.alpha(root.theme.outline, 0.14)
+                                        }
+
+                                        Text {
+                                            width: parent.width
+                                            text: root.t("sys.input")
+                                            color: root.alpha(root.theme.subtext, 0.7)
+                                            font.family: root.mono
+                                            font.pixelSize: 7
+                                            font.bold: true
+                                        }
+
+                                        Text {
+                                            visible: root.audioSources.length === 0
+                                            width: parent.width
+                                            text: root.t("sys.noInputs")
+                                            color: root.alpha(root.theme.subtext, 0.55)
+                                            font.family: root.mono
+                                            font.pixelSize: 8
+                                        }
+
+                                        Repeater {
+                                            model: root.audioSources
+
+                                            delegate: Rectangle {
+                                                required property var modelData
+                                                readonly property bool selected: root.audioDefaultSource === modelData.name
+
+                                                width: parent.width
+                                                height: 26
+                                                radius: 7
+                                                color: selected
+                                                       ? root.alpha(root.theme.accent, 0.12)
+                                                       : (inHover.hovered
+                                                              ? root.alpha(root.theme.accent, 0.07)
+                                                              : "transparent")
+
+                                                Item {
+                                                    anchors.fill: parent
+
+                                                    Text {
+                                                        id: inIcon
+                                                        anchors.left: parent.left
+                                                        anchors.leftMargin: 7
+                                                        anchors.verticalCenter: parent.verticalCenter
+                                                        text: root.audioIcon(modelData, false)
+                                                        color: selected ? root.theme.accent
+                                                                        : root.alpha(root.theme.subtext, 0.75)
+                                                        font.family: root.mono
+                                                        font.pixelSize: 9
+                                                    }
+
+                                                    Text {
+                                                        anchors.left: inIcon.right
+                                                        anchors.leftMargin: 6
+                                                        anchors.right: parent.right
+                                                        anchors.rightMargin: 7
+                                                        anchors.verticalCenter: parent.verticalCenter
+                                                        text: root.audioLabel(modelData)
+                                                        color: selected ? root.theme.text
+                                                                        : root.alpha(root.theme.text, 0.82)
+                                                        font.family: root.mono
+                                                        font.pixelSize: 8
+                                                        elide: Text.ElideRight
+                                                    }
+                                                }
+
+                                                HoverHandler {
+                                                    id: inHover
+                                                    cursorShape: Qt.PointingHandCursor
+                                                }
+
+                                                TapHandler {
+                                                    onTapped: root.setAudioSource(modelData.name)
+                                                }
+                                            }
+                                        }
+
+                                        Rectangle {
+                                            width: parent.width
+                                            height: 1
+                                            color: root.alpha(root.theme.outline, 0.14)
+                                        }
+
+                                        Row {
+                                            width: parent.width
+                                            spacing: 4
+
+                                            Text {
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                text: "\uf130"
+                                                color: root.micMuted ? root.theme.red
+                                                                     : root.alpha(root.theme.subtext, 0.8)
+                                                font.family: root.mono
+                                                font.pixelSize: 10
+                                            }
+
+                                            CcSlider {
+                                                width: parent.width - 58
+                                                icon: ""
+                                                value: root.micVolume
+                                                onMoved: value => root.setMicVolume(value)
+                                            }
+
+                                            Rectangle {
+                                                width: 24
+                                                height: 22
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                radius: 6
+                                                color: root.micMuted
+                                                       ? root.alpha(root.theme.red, 0.16)
+                                                       : root.alpha(root.theme.surfaceHigh, 0.6)
+                                                border.width: 1
+                                                border.color: root.micMuted
+                                                              ? root.alpha(root.theme.red, 0.45)
+                                                              : root.alpha(root.theme.outline, 0.18)
+
+                                                Text {
+                                                    anchors.centerIn: parent
+                                                    text: root.micMuted ? "\uf131" : "\uf130"
+                                                    color: root.micMuted ? root.theme.red
+                                                                         : root.alpha(root.theme.subtext, 0.8)
+                                                    font.family: root.mono
+                                                    font.pixelSize: 9
+                                                }
+
+                                                MouseArea {
+                                                    anchors.fill: parent
+                                                    cursorShape: Qt.PointingHandCursor
+                                                    onClicked: root.toggleMicMute()
+                                                }
+                                            }
+                                        }
+
+                                        Text {
+                                            visible: root.micMuted
+                                            width: parent.width
+                                            text: root.t("sys.micMuted")
+                                            color: root.theme.red
+                                            font.family: root.mono
+                                            font.pixelSize: 7
+                                        }
+                                    }
+                                }
+
+                                // ------------------------------------------ batería
+                                Item {
+                                    width: parent.width
+                                    height: 16
+
+                                    Text {
+                                        anchors.left: parent.left
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: root.t("sys.battery")
+                                        color: root.theme.text
+                                        font.family: root.mono
+                                        font.pixelSize: 9
+                                        font.bold: true
+                                    }
+
+                                    Text {
+                                        anchors.right: parent.right
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: root.batteryLevel + "%  ·  " + root.batteryStateLabel()
+                                        color: root.alpha(root.theme.subtext, 0.7)
+                                        font.family: root.mono
+                                        font.pixelSize: 8
+                                    }
+                                }
+
+                                Rectangle {
+                                    width: parent.width
+                                    height: batteryColumn.implicitHeight + 16
+                                    radius: 10
+                                    color: root.alpha(root.theme.surface, 0.5)
+                                    border.width: 1
+                                    border.color: root.alpha(root.theme.outline, 0.14)
+
+                                    Column {
+                                        id: batteryColumn
+                                        anchors.left: parent.left
+                                        anchors.right: parent.right
+                                        anchors.top: parent.top
+                                        anchors.margins: 8
+                                        spacing: 7
+
+                                        Rectangle {
+                                            width: parent.width
+                                            height: 5
+                                            radius: 2.5
+                                            color: root.alpha(root.theme.outline, 0.18)
+
+                                            Rectangle {
+                                                width: parent.width * Math.max(0, Math.min(1, root.batteryLevel / 100))
+                                                height: parent.height
+                                                radius: 2.5
+                                                color: root.batteryLevel <= 15 ? root.theme.red
+                                                                               : root.theme.accent
+                                            }
+                                        }
+
+                                        Grid {
+                                            width: parent.width
+                                            columns: 2
+                                            columnSpacing: 10
+                                            rowSpacing: 6
+
+                                            Column {
+                                                width: (parent.width - 10) / 2
+                                                spacing: 1
+
+                                                Text {
+                                                    width: parent.width
+                                                    text: root.batteryStateRaw === "charging"
+                                                          ? root.t("sys.timeFull")
+                                                          : root.t("sys.timeLeft")
+                                                    color: root.alpha(root.theme.subtext, 0.65)
+                                                    font.family: root.mono
+                                                    font.pixelSize: 7
+                                                }
+
+                                                Text {
+                                                    width: parent.width
+                                                    text: root.batteryTimeRaw !== "" ? root.batteryTimeRaw
+                                                                                     : root.t("sys.unknown")
+                                                    color: root.theme.text
+                                                    font.family: root.mono
+                                                    font.pixelSize: 9
+                                                    font.bold: true
+                                                    elide: Text.ElideRight
+                                                }
+                                            }
+
+                                            Column {
+                                                width: (parent.width - 10) / 2
+                                                spacing: 1
+
+                                                Text {
+                                                    width: parent.width
+                                                    text: root.t("sys.powerDraw")
+                                                    color: root.alpha(root.theme.subtext, 0.65)
+                                                    font.family: root.mono
+                                                    font.pixelSize: 7
+                                                }
+
+                                                Text {
+                                                    width: parent.width
+                                                    text: root.batteryPowerRaw !== "" ? root.batteryPowerRaw
+                                                                                      : root.t("sys.unknown")
+                                                    color: root.theme.text
+                                                    font.family: root.mono
+                                                    font.pixelSize: 9
+                                                    font.bold: true
+                                                    elide: Text.ElideRight
+                                                }
+                                            }
+
+                                            Column {
+                                                width: (parent.width - 10) / 2
+                                                spacing: 1
+
+                                                Text {
+                                                    width: parent.width
+                                                    text: root.t("sys.health")
+                                                    color: root.alpha(root.theme.subtext, 0.65)
+                                                    font.family: root.mono
+                                                    font.pixelSize: 7
+                                                }
+
+                                                Text {
+                                                    width: parent.width
+                                                    text: root.batteryHealth !== "" ? root.batteryHealth
+                                                                                    : root.t("sys.unknown")
+                                                    color: root.theme.text
+                                                    font.family: root.mono
+                                                    font.pixelSize: 9
+                                                    font.bold: true
+                                                    elide: Text.ElideRight
+                                                }
+                                            }
+
+                                            Column {
+                                                width: (parent.width - 10) / 2
+                                                spacing: 1
+
+                                                Text {
+                                                    width: parent.width
+                                                    text: root.t("sys.cycles")
+                                                    color: root.alpha(root.theme.subtext, 0.65)
+                                                    font.family: root.mono
+                                                    font.pixelSize: 7
+                                                }
+
+                                                Text {
+                                                    width: parent.width
+                                                    text: root.batteryCycles !== "" ? root.batteryCycles
+                                                                                    : root.t("sys.unknown")
+                                                    color: root.theme.text
+                                                    font.family: root.mono
+                                                    font.pixelSize: 9
+                                                    font.bold: true
+                                                    elide: Text.ElideRight
+                                                }
+                                            }
+
+                                            Column {
+                                                width: (parent.width - 10) / 2
+                                                spacing: 1
+
+                                                Text {
+                                                    width: parent.width
+                                                    text: root.t("sys.chargeLimit")
+                                                    color: root.alpha(root.theme.subtext, 0.65)
+                                                    font.family: root.mono
+                                                    font.pixelSize: 7
+                                                }
+
+                                                Text {
+                                                    width: parent.width
+                                                    text: root.batteryLimit !== "" ? root.batteryLimit
+                                                                                   : root.t("sys.unknown")
+                                                    color: root.theme.text
+                                                    font.family: root.mono
+                                                    font.pixelSize: 9
+                                                    font.bold: true
+                                                    elide: Text.ElideRight
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+
+                                // ------------------------------------------ térmica
+                                Item {
+                                    width: parent.width
+                                    height: 16
+
+                                    Text {
+                                        anchors.left: parent.left
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: root.t("sys.thermal")
+                                        color: root.theme.text
+                                        font.family: root.mono
+                                        font.pixelSize: 9
+                                        font.bold: true
+                                    }
+
+                                    Text {
+                                        anchors.right: parent.right
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: root.t("sys.readOnly")
+                                        color: root.alpha(root.theme.subtext, 0.55)
+                                        font.family: root.mono
+                                        font.pixelSize: 7
+                                    }
+                                }
+
+                                Rectangle {
+                                    width: parent.width
+                                    height: thermalGrid.implicitHeight + 16
+                                    radius: 10
+                                    color: root.alpha(root.theme.surface, 0.5)
+                                    border.width: 1
+                                    border.color: root.alpha(root.theme.outline, 0.14)
+
+                                    Grid {
+                                        id: thermalGrid
+                                        anchors.left: parent.left
+                                        anchors.right: parent.right
+                                        anchors.top: parent.top
+                                        anchors.margins: 8
+                                        columns: 2
+                                        columnSpacing: 10
+                                        rowSpacing: 8
+
+                                        Column {
+                                            width: (parent.width - 10) / 2
+                                            spacing: 2
+
+                                            Row {
+                                                spacing: 5
+
+                                                Text {
+                                                    text: "\uf2c9"
+                                                    color: root.alpha(root.theme.accent, 0.7)
+                                                    font.family: root.mono
+                                                    font.pixelSize: 9
+                                                }
+
+                                                Text {
+                                                    text: root.t("sys.cpuTemp")
+                                                    color: root.alpha(root.theme.subtext, 0.7)
+                                                    font.family: root.mono
+                                                    font.pixelSize: 8
+                                                }
+                                            }
+
+                                            Text {
+                                                text: root.cpuTemp + " °C"
+                                                color: root.theme.text
+                                                font.family: root.mono
+                                                font.pixelSize: 11
+                                                font.bold: true
+                                            }
+                                        }
+
+                                        Column {
+                                            width: (parent.width - 10) / 2
+                                            spacing: 2
+
+                                            Row {
+                                                spacing: 5
+
+                                                Text {
+                                                    text: "\uf0a0"
+                                                    color: root.alpha(root.theme.accent, 0.7)
+                                                    font.family: root.mono
+                                                    font.pixelSize: 9
+                                                }
+
+                                                Text {
+                                                    text: root.t("sys.nvmeTemp")
+                                                    color: root.alpha(root.theme.subtext, 0.7)
+                                                    font.family: root.mono
+                                                    font.pixelSize: 8
+                                                }
+                                            }
+
+                                            Text {
+                                                text: root.nvmeTemp + " °C"
+                                                color: root.theme.text
+                                                font.family: root.mono
+                                                font.pixelSize: 11
+                                                font.bold: true
+                                            }
+                                        }
+
+                                        Column {
+                                            width: (parent.width - 10) / 2
+                                            spacing: 2
+
+                                            Row {
+                                                spacing: 5
+
+                                                Text {
+                                                    text: "\uf1eb"
+                                                    color: root.alpha(root.theme.accent, 0.7)
+                                                    font.family: root.mono
+                                                    font.pixelSize: 9
+                                                }
+
+                                                Text {
+                                                    text: root.t("sys.wifiTemp")
+                                                    color: root.alpha(root.theme.subtext, 0.7)
+                                                    font.family: root.mono
+                                                    font.pixelSize: 8
+                                                }
+                                            }
+
+                                            Text {
+                                                text: root.wifiTemp + " °C"
+                                                color: root.theme.text
+                                                font.family: root.mono
+                                                font.pixelSize: 11
+                                                font.bold: true
+                                            }
+                                        }
+
+                                        Column {
+                                            width: (parent.width - 10) / 2
+                                            spacing: 2
+
+                                            Row {
+                                                spacing: 5
+
+                                                Text {
+                                                    text: "\uf863"
+                                                    color: root.alpha(root.theme.accent, 0.7)
+                                                    font.family: root.mono
+                                                    font.pixelSize: 9
+                                                }
+
+                                                Text {
+                                                    text: root.t("sys.fan")
+                                                    color: root.alpha(root.theme.subtext, 0.7)
+                                                    font.family: root.mono
+                                                    font.pixelSize: 8
+                                                }
+                                            }
+
+                                            Text {
+                                                text: root.fanRpm + " " + root.t("sys.rpm")
+                                                color: root.theme.text
+                                                font.family: root.mono
+                                                font.pixelSize: 11
+                                                font.bold: true
+                                            }
+                                        }
+                                    }
+                                }
+
+                                // ------------------------------------------ luz nocturna
+                                Item {
+                                    width: parent.width
+                                    height: 16
+
+                                    Text {
+                                        anchors.left: parent.left
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: root.t("sys.nightLight")
+                                        color: root.theme.text
+                                        font.family: root.mono
+                                        font.pixelSize: 9
+                                        font.bold: true
+                                    }
+
+                                    Text {
+                                        anchors.right: parent.right
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: root.nightLightOn ? root.t("sys.nightOn")
+                                                                : root.t("sys.nightOff")
+                                        color: root.nightLightOn ? root.theme.accent
+                                                                 : root.alpha(root.theme.subtext, 0.6)
+                                        font.family: root.mono
+                                        font.pixelSize: 8
+                                    }
+                                }
+
+                                Rectangle {
+                                    width: parent.width
+                                    height: nightColumn.implicitHeight + 16
+                                    radius: 10
+                                    color: root.alpha(root.theme.surface, 0.5)
+                                    border.width: 1
+                                    border.color: root.alpha(root.theme.outline, 0.14)
+
+                                    Column {
+                                        id: nightColumn
+                                        anchors.left: parent.left
+                                        anchors.right: parent.right
+                                        anchors.top: parent.top
+                                        anchors.margins: 8
+                                        spacing: 6
+
+                                        Item {
+                                            width: parent.width
+                                            height: 22
+
+                                            Text {
+                                                id: nightIcon
+                                                anchors.left: parent.left
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                text: "\uf186"
+                                                color: root.nightLightOn ? root.theme.accent
+                                                                         : root.alpha(root.theme.subtext, 0.7)
+                                                font.family: root.mono
+                                                font.pixelSize: 11
+                                            }
+
+                                            Text {
+                                                anchors.left: nightIcon.right
+                                                anchors.leftMargin: 8
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                text: root.nightLightOn ? root.t("sys.nightOn")
+                                                                        : root.t("sys.nightOff")
+                                                color: root.alpha(root.theme.text, 0.85)
+                                                font.family: root.mono
+                                                font.pixelSize: 8
+                                            }
+
+                                            Rectangle {
+                                                anchors.right: parent.right
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                width: 34
+                                                height: 18
+                                                radius: 9
+                                                color: root.nightLightOn
+                                                       ? root.alpha(root.theme.accent, 0.75)
+                                                       : root.alpha(root.theme.surfaceHigh, 0.9)
+
+                                                Rectangle {
+                                                    width: 14
+                                                    height: 14
+                                                    radius: 7
+                                                    y: 2
+                                                    x: root.nightLightOn ? parent.width - width - 2 : 2
+                                                    color: root.nightLightOn ? root.theme.bg
+                                                                            : root.alpha(root.theme.subtext, 0.85)
+
+                                                    Behavior on x {
+                                                        enabled: !root.perfMode
+                                                        NumberAnimation { duration: 120; easing.type: Easing.OutCubic }
+                                                    }
+                                                }
+
+                                                MouseArea {
+                                                    anchors.fill: parent
+                                                    cursorShape: Qt.PointingHandCursor
+                                                    onClicked: root.setNightLight(!root.nightLightOn)
+                                                }
+                                            }
+                                        }
+
+                                        CcSlider {
+                                            width: parent.width
+                                            icon: "\uf2c9"
+                                            value: root.nightLightTemp
+                                            minValue: 3000
+                                            maxValue: 6500
+                                            step: 100
+                                            suffix: "K"
+                                            onMoved: value => root.setNightLightTemp(value)
+                                        }
+
+                                        Text {
+                                            width: parent.width
+                                            wrapMode: Text.WordWrap
+                                            text: root.t("sys.nightHint")
+                                            color: root.alpha(root.theme.subtext, 0.6)
+                                            font.family: root.mono
+                                            font.pixelSize: 7
+                                            lineHeight: 1.2
+                                        }
+                                    }
+                                }
+
+                                // ------------------------------------------ sesión
+                                Item {
+                                    width: parent.width
+                                    height: 16
+
+                                    Text {
+                                        anchors.left: parent.left
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: root.t("sys.session")
+                                        color: root.theme.text
+                                        font.family: root.mono
+                                        font.pixelSize: 9
+                                        font.bold: true
+                                    }
+                                }
+
+                                Grid {
+                                    width: parent.width
+                                    columns: 2
+                                    spacing: 8
+
+                                    Repeater {
+                                        model: [
+                                            { action: "lock", icon: "\uf023", label: "sys.lock" },
+                                            { action: "suspend", icon: "\uf186", label: "sys.suspend" },
+                                            { action: "reboot", icon: "\uf01e", label: "sys.reboot" },
+                                            { action: "poweroff", icon: "\uf011", label: "sys.shutdown" }
+                                        ]
+
+                                        delegate: Rectangle {
+                                            required property var modelData
+
+                                            readonly property bool pending: root.pendingSession === modelData.action
+                                            readonly property bool danger: modelData.action === "reboot"
+                                                                           || modelData.action === "poweroff"
+
+                                            width: (parent.width - 8) / 2
+                                            height: 36
+                                            radius: 9
+                                            color: pending
+                                                   ? root.alpha(root.theme.red, 0.16)
+                                                   : (sessionHover.hovered
+                                                          ? root.alpha(root.theme.accent, 0.10)
+                                                          : root.alpha(root.theme.surface, 0.55))
+                                            border.width: 1
+                                            border.color: pending
+                                                          ? root.alpha(root.theme.red, 0.5)
+                                                          : root.alpha(root.theme.outline, 0.14)
+
+                                            Row {
+                                                anchors.centerIn: parent
+                                                spacing: 6
+
+                                                Text {
+                                                    anchors.verticalCenter: parent.verticalCenter
+                                                    text: modelData.icon
+                                                    color: pending ? root.theme.red
+                                                                   : (danger
+                                                                          ? root.alpha(root.theme.red, 0.85)
+                                                                          : root.alpha(root.theme.accent, 0.85))
+                                                    font.family: root.mono
+                                                    font.pixelSize: 10
+                                                }
+
+                                                Text {
+                                                    anchors.verticalCenter: parent.verticalCenter
+                                                    text: pending ? root.t("sys.confirm")
+                                                                  : root.t(modelData.label)
+                                                    color: pending ? root.theme.red
+                                                                   : root.alpha(root.theme.text, 0.88)
+                                                    font.family: root.mono
+                                                    font.pixelSize: 8
+                                                    font.bold: true
+                                                }
+                                            }
+
+                                            HoverHandler {
+                                                id: sessionHover
+                                                cursorShape: Qt.PointingHandCursor
+                                            }
+
+                                            TapHandler {
+                                                onTapped: root.requestSession(modelData.action)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
 
@@ -2728,6 +4098,28 @@ ShellRoot {
     property int ccTab: 0
     property string powerMode: "balanced"
     readonly property bool perfMode: root.powerMode === "maximus"
+    property var wifiNetworks: []
+    property var wifiSaved: []
+    property string wifiIp: ""
+    property string wifiActiveName: ""
+    property string wifiPasswordFor: ""
+    property string wifiError: ""
+    property bool wifiConnecting: false
+    property string wifiIface: ""
+    property string batteryStateRaw: ""
+    property string batteryTimeRaw: ""
+    property string batteryPowerRaw: ""
+    property string batteryHealth: ""
+    property string batteryCycles: ""
+    property string batteryLimit: ""
+    property int cpuTemp: 0
+    property int nvmeTemp: 0
+    property int wifiTemp: 0
+    property int fanRpm: 0
+    property bool nightLightOn: false
+    property int nightLightTemp: 4200
+    property bool nightLightInitialized: false
+    property string pendingSession: ""
 
     readonly property var btAdapterCC: Bluetooth.defaultAdapter
     readonly property var mediaPlayer: {
@@ -2908,6 +4300,337 @@ ShellRoot {
         powerSetProc.running = true
     }
 
+    // ------------------------------------------------------------- sistema
+    function refreshSystem() {
+        root.refreshWifi()
+        root.refreshBattery()
+        root.refreshThermal()
+        root.refreshMic()
+        root.refreshAudio()
+    }
+
+    function refreshWifi() {
+        if (!wifiListProc.running)
+            wifiListProc.running = true
+        if (!wifiIpProc.running)
+            wifiIpProc.running = true
+    }
+
+    function refreshBattery() {
+        if (!batteryInfoProc.running)
+            batteryInfoProc.running = true
+    }
+
+    function refreshThermal() {
+        if (!thermalProc.running)
+            thermalProc.running = true
+    }
+
+    function refreshMic() {
+        if (!micGetProc.running)
+            micGetProc.running = true
+    }
+
+    function splitNmcli(line) {
+        const out = []
+        let cur = ""
+        for (let i = 0; i < line.length; i++) {
+            const ch = line.charAt(i)
+            if (ch === "\\" && i + 1 < line.length) {
+                cur += line.charAt(i + 1)
+                i++
+            } else if (ch === ":") {
+                out.push(cur)
+                cur = ""
+            } else {
+                cur += ch
+            }
+        }
+        out.push(cur)
+        return out
+    }
+
+    function parseWifi(text) {
+        const nets = []
+        const saved = []
+        let iface = ""
+        let section = ""
+        const lines = String(text || "").split("\n")
+        for (let i = 0; i < lines.length; i++) {
+            const line = lines[i]
+            if (line === "--WIFI--") {
+                section = "wifi"
+                continue
+            }
+            if (line === "--SAVED--") {
+                section = "saved"
+                continue
+            }
+            if (line === "--IFACE--") {
+                section = "iface"
+                continue
+            }
+            if (line.length === 0 || line.charAt(line.length - 1) === "\r")
+                continue
+            if (section === "wifi") {
+                const p = root.splitNmcli(line)
+                if (p.length < 4)
+                    continue
+                const ssid = p[1]
+                if (ssid.length === 0)
+                    continue
+                const signal = Number(p[2]) || 0
+                const security = p[3]
+                const active = p[0].trim() === "*"
+                let found = null
+                for (let j = 0; j < nets.length; j++) {
+                    if (nets[j].ssid === ssid) {
+                        found = nets[j]
+                        break
+                    }
+                }
+                if (found) {
+                    found.signal = Math.max(found.signal, signal)
+                    found.active = found.active || active
+                    if (found.security === "")
+                        found.security = security
+                } else {
+                    nets.push({ ssid: ssid, signal: signal, security: security,
+                                active: active, saved: false })
+                }
+            } else if (section === "saved") {
+                const p = root.splitNmcli(line)
+                if (p.length >= 2 && p[1] === "802-11-wireless")
+                    saved.push(p[0])
+            } else if (section === "iface") {
+                iface = line.trim()
+            }
+        }
+        for (let i = 0; i < nets.length; i++)
+            nets[i].saved = saved.indexOf(nets[i].ssid) !== -1
+        nets.sort((a, b) => (b.active - a.active) || (b.signal - a.signal))
+        let activeName = ""
+        for (let i = 0; i < nets.length; i++) {
+            if (nets[i].active) {
+                activeName = nets[i].ssid
+                break
+            }
+        }
+        root.wifiNetworks = nets
+        root.wifiSaved = saved
+        root.wifiIface = iface
+        root.wifiActiveName = activeName
+    }
+
+    function parseWifiIp(text) {
+        const first = String(text || "").trim().split("\n")[0]
+        root.wifiIp = first.length > 0 ? first : ""
+    }
+
+    function wifiTap(net) {
+        if (!net)
+            return
+        if (net.active) {
+            root.wifiDisconnect()
+            return
+        }
+        if (net.security !== "" && !net.saved) {
+            root.wifiPasswordFor = net.ssid
+            root.wifiError = ""
+            return
+        }
+        root.wifiConnect(net.ssid, "")
+    }
+
+    function wifiConnect(ssid, password) {
+        if (!ssid || root.wifiConnecting)
+            return
+        root.wifiConnecting = true
+        root.wifiError = ""
+        const args = ["nmcli", "--wait", "30", "device", "wifi", "connect", ssid]
+        if (password && password.length > 0)
+            args.push("password", password)
+        wifiConnectProc.command = args
+        wifiConnectProc.running = true
+    }
+
+    function wifiDisconnect() {
+        if (root.wifiIface === "")
+            return
+        wifiDisconnectProc.command = ["nmcli", "device", "disconnect", root.wifiIface]
+        wifiDisconnectProc.running = true
+    }
+
+    function wifiForget(ssid) {
+        if (!ssid)
+            return
+        wifiForgetProc.command = ["nmcli", "connection", "delete", ssid]
+        wifiForgetProc.running = true
+    }
+
+    function parseBattery(text) {
+        const lines = String(text || "").split("\n")
+        for (let i = 0; i < lines.length; i++) {
+            const m = /^\s*([a-zA-Z][a-zA-Z -]+):\s+(.+?)\s*$/.exec(lines[i])
+            if (!m)
+                continue
+            const key = m[1].trim()
+            const val = m[2].trim()
+            if (key === "state")
+                root.batteryStateRaw = val
+            else if (key === "time to empty" || key === "time to full")
+                root.batteryTimeRaw = val.replace(" hours", " h")
+                                          .replace(" hour", " h")
+                                          .replace(" minutes", " min")
+                                          .replace(" minute", " min")
+            else if (key === "energy-rate") {
+                const watts = parseFloat(val)
+                root.batteryPowerRaw = isNaN(watts) ? val : watts.toFixed(1) + " W"
+            } else if (key === "capacity") {
+                const health = parseFloat(val)
+                root.batteryHealth = isNaN(health) ? val : health.toFixed(1) + "%"
+            } else if (key === "charge-cycles")
+                root.batteryCycles = val
+            else if (key === "charge-end-threshold")
+                root.batteryLimit = val
+        }
+    }
+
+    function batteryStateLabel() {
+        switch (root.batteryStateRaw) {
+        case "charging":
+            return root.t("sys.charging")
+        case "fully-charged":
+            return root.t("sys.full")
+        case "discharging":
+            return root.t("sys.discharging")
+        case "pending-charge":
+        case "pending-discharge":
+            return root.t("sys.pending")
+        case "empty":
+            return root.t("sys.empty")
+        }
+        return root.batteryStateRaw !== "" ? root.batteryStateRaw
+                                           : root.t("sys.unknown")
+    }
+
+    function parseThermal(text) {
+        let data = null
+        try {
+            data = JSON.parse(text)
+        } catch (e) {
+            return
+        }
+        if (!data || typeof data !== "object")
+            return
+        const cpu = data["coretemp-isa-0000"]
+            && data["coretemp-isa-0000"]["Package id 0"]
+            && data["coretemp-isa-0000"]["Package id 0"].temp1_input
+        const nvme = data["nvme-pci-2b00"]
+            && data["nvme-pci-2b00"].Composite
+            && data["nvme-pci-2b00"].Composite.temp1_input
+        const wifi = data["iwlwifi_1-virtual-0"]
+            && data["iwlwifi_1-virtual-0"].temp1
+            && data["iwlwifi_1-virtual-0"].temp1.temp1_input
+        const fan = data["dell_smm-virtual-0"]
+            && data["dell_smm-virtual-0"].fan1
+            && data["dell_smm-virtual-0"].fan1.fan1_input
+        if (typeof cpu === "number")
+            root.cpuTemp = Math.round(cpu)
+        if (typeof nvme === "number")
+            root.nvmeTemp = Math.round(nvme)
+        if (typeof wifi === "number")
+            root.wifiTemp = Math.round(wifi)
+        if (typeof fan === "number")
+            root.fanRpm = Math.round(fan)
+    }
+
+    function parseMic(text) {
+        const t = String(text || "").trim()
+        const m = /Volume:\s+([0-9.]+)/.exec(t)
+        if (m)
+            root.micVolume = Math.round(Number(m[1]) * 100)
+        root.micMuted = t.indexOf("[MUTED]") !== -1
+    }
+
+    function setMicVolume(percent) {
+        root.micVolume = Math.round(percent)
+        root.pendingMicVolume = Math.round(percent)
+    }
+
+    function toggleMicMute() {
+        if (!micMuteProc.running)
+            micMuteProc.running = true
+    }
+
+    function setNightLight(on) {
+        root.nightLightOn = !!on
+        nightLightApplyTimer.restart()
+        nightLightSaveTimer.restart()
+    }
+
+    function setNightLightTemp(value) {
+        root.nightLightTemp = Math.max(3000, Math.min(6500, Math.round(value)))
+        if (root.nightLightOn)
+            nightLightApplyTimer.restart()
+        nightLightSaveTimer.restart()
+    }
+
+    function applyNightLight() {
+        if (root.nightLightOn) {
+            hyprSunSetCmd.command = ["bash", "-c",
+                "pgrep -x hyprsunset >/dev/null 2>&1 || (setsid hyprsunset >/dev/null 2>&1 &); "
+                + "sleep 0.25; hyprctl hyprsunset temperature "
+                + root.nightLightTemp + " >/dev/null 2>&1"]
+        } else {
+            hyprSunSetCmd.command = ["bash", "-c",
+                "pgrep -x hyprsunset >/dev/null 2>&1 && "
+                + "hyprctl hyprsunset identity >/dev/null 2>&1"]
+        }
+        hyprSunSetCmd.running = true
+    }
+
+    function saveNightLight() {
+        let s = {}
+        try {
+            s = JSON.parse(settingsFile.text())
+        } catch (e) {
+            s = {}
+        }
+        s.nightLightOn = root.nightLightOn
+        s.nightLightTemp = root.nightLightTemp
+        settingsFile.setText(JSON.stringify(s, null, 4) + "\n")
+    }
+
+    function requestSession(action) {
+        if (action === "lock" || action === "suspend") {
+            root.runSession(action)
+            return
+        }
+        if (root.pendingSession === action) {
+            root.pendingSession = ""
+            root.runSession(action)
+            return
+        }
+        root.pendingSession = action
+        sessionConfirmTimer.restart()
+    }
+
+    function runSession(action) {
+        const map = {
+            lock: ["hyprlock"],
+            suspend: ["systemctl", "suspend"],
+            reboot: ["systemctl", "reboot"],
+            poweroff: ["systemctl", "poweroff"]
+        }
+        if (!map[action])
+            return
+        root.pendingSession = ""
+        root.ccOpen = false
+        sessionProc.command = map[action]
+        sessionProc.running = true
+    }
+
     function monthLabel(date) {
         return root.uiMonthNames[date.getMonth()] + " " + date.getFullYear()
     }
@@ -3082,11 +4805,15 @@ ShellRoot {
         }
 
         function tab(i: int): void {
-            root.ccTab = (i === 1) ? 1 : 0
+            root.ccTab = (i === 2) ? 2 : ((i === 1) ? 1 : 0)
         }
 
         function power(mode: string): void {
             root.setPowerMode(mode)
+        }
+
+        function micmute(): void {
+            root.toggleMicMute()
         }
 
         function accent(hex: string): void {
