@@ -1,4 +1,4 @@
--- Perfil HyperOS: oscuro, superficies sólidas, radios grandes, sombra amplia
+-- Perfil Hyperlight: oscuro, superficies sólidas, radios grandes, sombra amplia
 -- y sin aura. La paleta y el acento siguen viniendo de colors.lua y del
 -- Control Center; este archivo solo cambia la estructura visual.
 
@@ -51,7 +51,7 @@ hl.config({
             offset       = { 0, 8 },
         },
 
-        -- HyperOS no lleva aura; la profundidad la da la sombra.
+        -- Hyperlight no lleva aura; la profundidad la da la sombra.
         glow = {
             enabled = false,
         },
@@ -78,7 +78,7 @@ hl.config({
 })
 
 --------------------------------------------------------------------------------
--- Curvas y animaciones HyperOS: resortes suaves, entradas amplias.
+-- Curvas y animaciones Hyperlight: resortes suaves, entradas amplias.
 --------------------------------------------------------------------------------
 
 hl.curve("hosOut",    { type = "bezier", points = { {0.22, 1},    {0.36, 1}    } })

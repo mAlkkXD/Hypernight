@@ -89,8 +89,8 @@ ShellRoot {
             "wallpaper.title": "Fondo",
             "wallpaper.change": "Cambiar fondo",
             "profile.title": "Perfil de Hyprland",
-            "profile.current": "Actual",
-            "profile.hyperos": "HyperOS",
+            "profile.hypernight": "Hypernight",
+            "profile.hyperlight": "Hyperlight",
             "lang.kbTitle": "Idioma del teclado",
             "lang.uiTitle": "Idioma de la interfaz",
             "lang.english": "English",
@@ -213,8 +213,8 @@ ShellRoot {
             "wallpaper.title": "Wallpaper",
             "wallpaper.change": "Change wallpaper",
             "profile.title": "Hyprland profile",
-            "profile.current": "Current",
-            "profile.hyperos": "HyperOS",
+            "profile.hypernight": "Hypernight",
+            "profile.hyperlight": "Hyperlight",
             "lang.kbTitle": "Keyboard language",
             "lang.uiTitle": "Interface language",
             "lang.english": "English",
@@ -728,7 +728,7 @@ ShellRoot {
         onFileChanged: reload()
         onLoaded: {
             const value = profileFile.text().trim()
-            root.profile = value === "hyperos" ? "hyperos" : "current"
+            root.profile = value === "hyperlight" ? "hyperlight" : "hypernight"
         }
     }
 
@@ -1801,8 +1801,8 @@ ShellRoot {
 
                                     Repeater {
                                         model: [
-                                            { id: "current", label: root.t("profile.current") },
-                                            { id: "hyperos", label: root.t("profile.hyperos") }
+                                            { id: "hypernight", label: root.t("profile.hypernight") },
+                                            { id: "hyperlight", label: root.t("profile.hyperlight") }
                                         ]
 
                                         delegate: Rectangle {
@@ -4171,7 +4171,7 @@ ShellRoot {
     property bool ccVisible: false
     property bool ccEntered: false
     property string ccMonitor: ""
-    property string profile: "current"
+    property string profile: "hypernight"
     property int ccTick: 0
     property int brightness: 50
     property real pendingVolume: -1
@@ -4280,8 +4280,8 @@ ShellRoot {
     }
 
     function setProfile(name) {
-        if ((name === "hyperos" && root.profile === "hyperos")
-                || (name === "current" && root.profile === "current"))
+        if ((name === "hyperlight" && root.profile === "hyperlight")
+                || (name === "hypernight" && root.profile === "hypernight"))
             return
         Quickshell.execDetached(["hypr-profile", name])
     }

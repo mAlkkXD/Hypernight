@@ -2,19 +2,18 @@
 # hypr-profile: alterna el perfil visual de Hyprland y su shell.
 #
 #   hypr-profile get
-#   hypr-profile current|hyperos|toggle
+#   hypr-profile hypernight|hyperlight|toggle
 #   hypr-profile start-session
 #
-# El perfil actual es el ricing de siempre. HyperOS cambia el look de Hyprland
-# y arranca el shell de ~/.config/quickshell/hyperos. La paleta, el acento
+# Hypernight es el ricing de siempre. Hyperlight cambia el look de Hyprland
+# y arranca el shell de ~/.config/quickshell/hyperlight. La paleta, el acento
 # automático y el wallpaper son compartidos.
 set -u
 
 STATE="$HOME/.config/hypr/.profile"
-CURRENT_SHELL="$HOME/.config/quickshell"
-HYPEROS_SHELL="$HOME/.config/quickshell/hyperos"
-DUNST_CURRENT="$HOME/.config/dunst/dunstrc"
-DUNST_HYPEROS="$HOME/.config/dunst/dunstrc.hyperos"
+HYPERLIGHT_SHELL="$HOME/.config/quickshell/hyperlight"
+DUNST_HYPERNIGHT="$HOME/.config/dunst/dunstrc"
+DUNST_HYPERLIGHT="$HOME/.config/dunst/dunstrc.hyperlight"
 LOG="${XDG_CACHE_HOME:-$HOME/.cache}/hypr-profile.log"
 
 log() {
@@ -25,8 +24,8 @@ read_profile() {
     local value=""
     [ -f "$STATE" ] && value=$(head -n 1 "$STATE" 2>/dev/null)
     case "$value" in
-        hyperos) echo hyperos ;;
-        *)       echo current ;;
+        hyperlight) echo hyperlight ;;
+        *)          echo hypernight ;;
     esac
 }
 
@@ -50,8 +49,8 @@ start_shell() {
         return 0
     fi
 
-    if [ "$profile" = "hyperos" ]; then
-        setsid quickshell -n -p "$HYPEROS_SHELL" >/dev/null 2>&1 &
+    if [ "$profile" = "hyperlight" ]; then
+        setsid quickshell -n -p "$HYPERLIGHT_SHELL" >/dev/null 2>&1 &
     else
         setsid quickshell -n >/dev/null 2>&1 &
     fi
@@ -65,10 +64,10 @@ restart_shell() {
 
 start_dunst() {
     local profile="$1"
-    local conf="$DUNST_CURRENT"
+    local conf="$DUNST_HYPERNIGHT"
 
-    [ "$profile" = "hyperos" ] && conf="$DUNST_HYPEROS"
-    [ -f "$conf" ] || conf="$DUNST_CURRENT"
+    [ "$profile" = "hyperlight" ] && conf="$DUNST_HYPERLIGHT"
+    [ -f "$conf" ] || conf="$DUNST_HYPERNIGHT"
 
     if pgrep -x dunst >/dev/null 2>&1; then
         pkill -x dunst >/dev/null 2>&1 || true
@@ -95,21 +94,21 @@ case "${1:-get}" in
     get)
         read_profile
         ;;
-    current)
-        apply_profile current
-        echo current
+    hypernight)
+        apply_profile hypernight
+        echo hypernight
         ;;
-    hyperos)
-        apply_profile hyperos
-        echo hyperos
+    hyperlight)
+        apply_profile hyperlight
+        echo hyperlight
         ;;
     toggle)
-        if [ "$(read_profile)" = "hyperos" ]; then
-            apply_profile current
-            echo current
+        if [ "$(read_profile)" = "hyperlight" ]; then
+            apply_profile hypernight
+            echo hypernight
         else
-            apply_profile hyperos
-            echo hyperos
+            apply_profile hyperlight
+            echo hyperlight
         fi
         ;;
     start-session)
@@ -119,7 +118,7 @@ case "${1:-get}" in
         start_dunst "$profile"
         ;;
     *)
-        echo "uso: hypr-profile [get|current|hyperos|toggle|start-session]" >&2
+        echo "uso: hypr-profile [get|hypernight|hyperlight|toggle|start-session]" >&2
         exit 2
         ;;
 esac

@@ -1,0 +1,2 @@
+-- Perfil Hypernight: hereda tal cual conf/effects.lua y conf/colors.lua.
+-- No define nada para que el ricing de siempre quede intacto.

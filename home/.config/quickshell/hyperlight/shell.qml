@@ -1,4 +1,4 @@
-// HyperOS shell — perfil alternativo de Hypernight.
+// Hyperlight shell — perfil alternativo de Hypernight.
 // Comparte paleta, acento automático y wallpaper con el shell actual.
 // Estructura: píldora superior, dock, widgets de escritorio y centro de control.
 
@@ -64,7 +64,7 @@ ShellRoot {
     property int nightLightTemp: 4200
     property bool nightLightInitialized: false
 
-    property string profile: "current"
+    property string profile: "hypernight"
     property var fullscreenMonitors: ({})
     property bool ccOpen: false
     property string ccMonitor: ""
@@ -114,8 +114,8 @@ ShellRoot {
             battery: "Batería",
             control: "Centro de control",
             profile: "Perfil",
-            current: "Actual",
-            hyperos: "HyperOS",
+            hypernight: "Hypernight",
+            hyperlight: "Hyperlight",
             network: "Red",
             wifi: "Wi-Fi",
             bluetooth: "Bluetooth",
@@ -150,8 +150,8 @@ ShellRoot {
             battery: "Battery",
             control: "Control Center",
             profile: "Profile",
-            current: "Current",
-            hyperos: "HyperOS",
+            hypernight: "Hypernight",
+            hyperlight: "Hyperlight",
             network: "Network",
             wifi: "Wi-Fi",
             bluetooth: "Bluetooth",
@@ -330,7 +330,7 @@ ShellRoot {
         onFileChanged: reload()
         onLoaded: {
             const value = profileFile.text().trim()
-            root.profile = value === "hyperos" ? "hyperos" : "current"
+            root.profile = value === "hyperlight" ? "hyperlight" : "hypernight"
         }
     }
 
@@ -1160,7 +1160,7 @@ ShellRoot {
             implicitWidth: 330
             implicitHeight: 168
 
-            WlrLayershell.namespace: "quickshell-hyperos-clock"
+            WlrLayershell.namespace: "quickshell-hyperlight-clock"
             WlrLayershell.layer: WlrLayer.Bottom
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
             exclusionMode: ExclusionMode.Ignore
@@ -1231,7 +1231,7 @@ ShellRoot {
             implicitWidth: 286
             implicitHeight: 184
 
-            WlrLayershell.namespace: "quickshell-hyperos-stats"
+            WlrLayershell.namespace: "quickshell-hyperlight-stats"
             WlrLayershell.layer: WlrLayer.Bottom
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
             exclusionMode: ExclusionMode.Ignore
@@ -1369,10 +1369,10 @@ ShellRoot {
             margins.top: 10
             implicitHeight: 46
 
-            WlrLayershell.namespace: "quickshell-hyperos-bar"
+            WlrLayershell.namespace: "quickshell-hyperlight-bar"
             WlrLayershell.layer: WlrLayer.Top
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-            exclusionMode: ExclusionMode.Ignore
+            exclusionMode: ExclusionMode.Auto
 
             IdleInhibitor {
                 enabled: root.keepAwake
@@ -1419,7 +1419,7 @@ ShellRoot {
                     Text {
                         text: pillWindow.focusedTop
                               ? (pillWindow.focusedTop.title || pillWindow.focusedTop.class || "")
-                              : "HyperOS"
+                              : "Hyperlight"
                         color: root.alpha(root.theme.text, 0.9)
                         font.family: root.uiFont
                         font.pixelSize: 11
@@ -1500,7 +1500,7 @@ ShellRoot {
                         Layout.preferredWidth: 30
                         Layout.preferredHeight: 26
                         radius: 13
-                        color: root.profile === "hyperos"
+                        color: root.profile === "hyperlight"
                                ? root.alpha(root.theme.accent, 0.22)
                                : root.alpha(root.theme.surfaceHigh, 0.75)
                         border.width: 1
@@ -1508,8 +1508,8 @@ ShellRoot {
 
                         Text {
                             anchors.centerIn: parent
-                            text: root.profile === "hyperos" ? "H" : "A"
-                            color: root.profile === "hyperos" ? root.theme.accent
+                            text: root.profile === "hyperlight" ? "L" : "N"
+                            color: root.profile === "hyperlight" ? root.theme.accent
                                                               : root.alpha(root.theme.subtext, 0.9)
                             font.family: root.uiFont
                             font.pixelSize: 11
@@ -1550,12 +1550,12 @@ ShellRoot {
                 right: true
             }
             margins.bottom: 12
-            implicitHeight: 86
+            implicitHeight: 76
 
-            WlrLayershell.namespace: "quickshell-hyperos-dock"
+            WlrLayershell.namespace: "quickshell-hyperlight-dock"
             WlrLayershell.layer: WlrLayer.Top
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-            exclusionMode: ExclusionMode.Ignore
+            exclusionMode: ExclusionMode.Auto
 
             Rectangle {
                 anchors.horizontalCenter: parent.horizontalCenter
@@ -1656,12 +1656,28 @@ ShellRoot {
                             color: launcherHover.hovered ? root.alpha(root.theme.accent, 0.2)
                                                          : root.alpha(root.theme.surfaceHigh, 0.65)
 
+                            Image {
+                                id: launcherIcon
+                                anchors.centerIn: parent
+                                width: 25
+                                height: 25
+                                source: "file:///usr/share/icons/cachyos.svg"
+                                sourceSize.width: 25
+                                sourceSize.height: 25
+                                fillMode: Image.PreserveAspectFit
+                                smooth: true
+                                asynchronous: true
+                                visible: status === Image.Ready
+                            }
+
                             Text {
                                 anchors.centerIn: parent
-                                text: "\uf303"
+                                visible: launcherIcon.status !== Image.Ready
+                                text: "C"
                                 color: root.theme.accent
-                                font.family: root.iconFont
+                                font.family: root.uiFont
                                 font.pixelSize: 15
+                                font.bold: true
                             }
                         }
 
@@ -1695,7 +1711,7 @@ ShellRoot {
                 bottom: true
             }
 
-            WlrLayershell.namespace: "quickshell-hyperos-cc"
+            WlrLayershell.namespace: "quickshell-hyperlight-cc"
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.keyboardFocus: (root.ccOpen && root.ccMonitor === modelData.name)
                                          ? WlrKeyboardFocus.Exclusive
@@ -1788,7 +1804,7 @@ ShellRoot {
                                     }
 
                                     Text {
-                                        text: root.profile === "hyperos" ? "HyperOS" : root.t("current")
+                                        text: root.profile === "hyperlight" ? "Hyperlight" : root.t("hypernight")
                                         color: root.alpha(root.theme.accent, 0.9)
                                         font.family: root.uiFont
                                         font.pixelSize: 10
@@ -1874,8 +1890,8 @@ ShellRoot {
 
                                         Repeater {
                                             model: [
-                                                { id: "current", label: root.t("current") },
-                                                { id: "hyperos", label: root.t("hyperos") }
+                                                { id: "hypernight", label: root.t("hypernight") },
+                                                { id: "hyperlight", label: root.t("hyperlight") }
                                             ]
 
                                             delegate: Rectangle {
@@ -2239,7 +2255,7 @@ ShellRoot {
                 bottom: true
             }
 
-            WlrLayershell.namespace: "quickshell-hyperos-wallpapers"
+            WlrLayershell.namespace: "quickshell-hyperlight-wallpapers"
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.keyboardFocus: (root.wpOpen && root.wpMonitor === modelData.name)
                                          ? WlrKeyboardFocus.Exclusive

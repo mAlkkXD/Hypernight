@@ -1,7 +1,7 @@
 -- Procesos que arrancan con la sesión de Hyprland.
 
 hl.on("hyprland.start", function()
-    -- Shell y notificaciones según el perfil activo (current | hyperos)
+    -- Shell y notificaciones según el perfil activo (hypernight | hyperlight)
     hl.exec_cmd("~/.local/bin/hypr-profile start-session")
 
     -- Idle

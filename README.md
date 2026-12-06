@@ -98,37 +98,38 @@ Después de instalar, ajusta:
 
 La lista completa está en `home/.config/hypr/conf/keybinds.lua`.
 
-## Perfiles: Current y HyperOS
+## Perfiles: Hypernight y Hyperlight
 
 Hyprland tiene dos perfiles visuales que comparten paleta, acento automático y wallpaper. El perfil activo vive en `~/.config/hypr/.profile`:
 
 | Perfil | Qué cambia |
 |---|---|
-| `current` | No toca nada: es el ricing de siempre (barra superior, radios 14, glow activo) |
-| `hyperos` | Radios 24, superficies sólidas, sin glow, sombra amplia, curvas y resortes propios, y el shell HyperOS |
+| `hypernight` | No toca nada: es el ricing de siempre (barra superior, radios 14, glow activo) |
+| `hyperlight` | Radios 24, superficies sólidas, sin glow, sombra amplia, curvas y resortes propios, y el shell Hyperlight |
 
 El cambio se hace desde el **control center** (`Super+X`, pestaña General, selector de perfil) o desde la terminal:
 
 ```bash
 hypr-profile            # muestra el perfil activo
-hypr-profile hyperos    # cambia a HyperOS
-hypr-profile current    # vuelve al perfil de siempre
+hypr-profile hyperlight # cambia a Hyperlight
+hypr-profile hypernight # vuelve al perfil de siempre
 hypr-profile toggle     # alterna
 ```
 
 `hypr-profile` escribe el perfil, recarga Hyprland, reinicia Quickshell con el shell correcto y reinicia `dunst` con su configuración. El log queda en `~/.cache/hypr-profile.log`.
 
-El perfil HyperOS añade:
+El perfil Hyperlight añade:
 
 - **Píldora superior**: workspace, ventana enfocada, reloj, Wi-Fi, volumen, batería y badge del perfil.
 - **Dock inferior flotante**: kitty, dolphin, firefox, discord, pavucontrol y lanzador, con indicador de ventanas abiertas.
 - **Widgets de escritorio**: reloj/fecha y estadísticas de CPU, RAM, GPU y batería en una capa inferior.
 - **Centro de control rediseñado**: perfiles, Wi-Fi, Bluetooth, micrófono, No molestar, luz nocturna, keep awake, volumen, brillo, media y acciones de sesión.
 - **Selector de fondos** con miniaturas hexagonales y botón propio en la cabecera del centro de control.
-- **Lock screen y notificaciones** con estilos propios (`hyprlock-hyperos.conf` y `dunstrc.hyperos`).
-- La píldora y el dock se ocultan en pantalla completa.
+- **Lock screen y notificaciones** con estilos propios (`hyprlock-hyperlight.conf` y `dunstrc.hyperlight`).
+- La píldora y el dock reservan su espacio (las ventanas no quedan debajo) y se ocultan en pantalla completa.
+- El lanzador del dock usa el logo de CachyOS.
 
-El shell HyperOS es independiente: se lanza con `quickshell -p ~/.config/quickshell/hyperos` para no chocar con el `shell.qml` por defecto. `scripts/cc.sh` enruta los comandos IPC (`toggle`, `wallpaper`, `profile`, etc.) al shell que esté activo.
+El shell Hyperlight es independiente: se lanza con `quickshell -p ~/.config/quickshell/hyperlight` para no chocar con el `shell.qml` por defecto. `scripts/cc.sh` enruta los comandos IPC (`toggle`, `wallpaper`, `profile`, etc.) al shell que esté activo.
 
 ## Acento automático
 

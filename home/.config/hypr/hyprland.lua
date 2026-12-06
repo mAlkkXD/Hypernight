@@ -18,7 +18,7 @@ require("conf.keybinds")
 require("conf.rules")
 require("conf.autostart")
 
--- Perfil activo (current | hyperos). El perfil actual no define nada; HyperOS
+-- Perfil activo (hypernight | hyperlight). Hypernight no define nada; Hyperlight
 -- solo sobreescribe estructura visual. Va antes del Control Center para que
 -- el acento generado por Quickshell siga mandando al final.
 require("conf.profile")
