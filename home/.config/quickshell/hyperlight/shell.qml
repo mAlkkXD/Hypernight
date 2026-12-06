@@ -1,5 +1,5 @@
 // Hyperlight shell — perfil alternativo de Hypernight.
-// Comparte paleta, acento automático y wallpaper con el shell actual.
+// Comparte paleta, acento automático y wallpaper con el shell Hypernight.
 // Estructura: píldora superior, dock, widgets de escritorio y centro de control.
 
 import QtQuick
@@ -65,6 +65,9 @@ ShellRoot {
     property bool nightLightInitialized: false
 
     property string profile: "hypernight"
+    property bool dockRevealed: true
+    property bool dockHovered: false
+    readonly property int dockHideDelay: 4000
     property var fullscreenMonitors: ({})
     property bool ccOpen: false
     property string ccMonitor: ""
@@ -848,6 +851,23 @@ ShellRoot {
         Quickshell.execDetached(["hypr-profile", name])
     }
 
+    // --------------------------------------------------------------- dock
+    function revealDock() {
+        root.dockRevealed = true
+    }
+
+    function hideDock() {
+        if (!root.dockHovered)
+            root.dockRevealed = false
+    }
+
+    Timer {
+        interval: root.dockHideDelay
+        running: root.dockRevealed && !root.dockHovered
+        repeat: false
+        onTriggered: root.hideDock()
+    }
+
     // -------------------------------------------------------- centro control
     function openCC(monitorName) {
         root.ccMonitor = monitorName.length > 0
@@ -929,9 +949,9 @@ ShellRoot {
         property bool alert: false
         signal activated()
 
-        width: 32
-        height: 32
-        radius: 16
+        width: 28
+        height: 28
+        radius: 14
         color: iconButton.active ? root.alpha(root.theme.accent, 0.18)
                                  : (iconHover.hovered ? root.alpha(root.theme.surfaceHigh, 0.8)
                                                       : "transparent")
@@ -945,7 +965,7 @@ ShellRoot {
                  : iconButton.active ? root.theme.accent
                  : root.alpha(root.theme.text, 0.9)
             font.family: root.iconFont
-            font.pixelSize: 12
+            font.pixelSize: 11
         }
 
         HoverHandler { id: iconHover; cursorShape: Qt.PointingHandCursor }
@@ -1366,8 +1386,8 @@ ShellRoot {
                 left: true
                 right: true
             }
-            margins.top: 10
-            implicitHeight: 46
+            margins.top: 8
+            implicitHeight: 34
 
             WlrLayershell.namespace: "quickshell-hyperlight-bar"
             WlrLayershell.layer: WlrLayer.Top
@@ -1383,9 +1403,9 @@ ShellRoot {
                 id: pill
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.verticalCenter: parent.verticalCenter
-                height: 40
-                width: pillRow.implicitWidth + 26
-                radius: 20
+                height: 34
+                width: pillRow.implicitWidth + 22
+                radius: 17
                 color: root.alpha(root.theme.bg, 0.84)
                 border.width: 1
                 border.color: root.alpha(root.theme.accent, 0.22)
@@ -1398,12 +1418,12 @@ ShellRoot {
                 RowLayout {
                     id: pillRow
                     anchors.centerIn: parent
-                    spacing: 8
+                    spacing: 6
 
                     Rectangle {
-                        Layout.preferredWidth: 26
-                        Layout.preferredHeight: 26
-                        radius: 13
+                        Layout.preferredWidth: 22
+                        Layout.preferredHeight: 22
+                        radius: 11
                         color: root.alpha(root.theme.accent, 0.18)
 
                         Text {
@@ -1411,7 +1431,7 @@ ShellRoot {
                             text: pillWindow.activeWs
                             color: root.theme.accent
                             font.family: root.uiFont
-                            font.pixelSize: 11
+                            font.pixelSize: 10
                             font.bold: true
                         }
                     }
@@ -1422,15 +1442,15 @@ ShellRoot {
                               : "Hyperlight"
                         color: root.alpha(root.theme.text, 0.9)
                         font.family: root.uiFont
-                        font.pixelSize: 11
+                        font.pixelSize: 10
                         font.bold: true
                         elide: Text.ElideRight
-                        Layout.maximumWidth: 190
+                        Layout.maximumWidth: 170
                     }
 
                     Rectangle {
                         Layout.preferredWidth: 1
-                        Layout.preferredHeight: 18
+                        Layout.preferredHeight: 16
                         color: root.alpha(root.theme.outline, 0.2)
                     }
 
@@ -1438,7 +1458,7 @@ ShellRoot {
                         text: Qt.formatDateTime(clock.date, "HH:mm")
                         color: root.theme.text
                         font.family: root.uiFont
-                        font.pixelSize: 12
+                        font.pixelSize: 11
                         font.bold: true
                     }
 
@@ -1446,12 +1466,12 @@ ShellRoot {
                         text: Qt.formatDateTime(clock.date, "ss")
                         color: root.alpha(root.theme.accent, 0.9)
                         font.family: root.uiFont
-                        font.pixelSize: 9
+                        font.pixelSize: 8
                     }
 
                     Rectangle {
                         Layout.preferredWidth: 1
-                        Layout.preferredHeight: 18
+                        Layout.preferredHeight: 16
                         color: root.alpha(root.theme.outline, 0.2)
                     }
 
@@ -1471,13 +1491,13 @@ ShellRoot {
                         text: root.volumePercent + "%"
                         color: root.alpha(root.theme.text, 0.85)
                         font.family: root.uiFont
-                        font.pixelSize: 9
-                        Layout.preferredWidth: 30
+                        font.pixelSize: 8
+                        Layout.preferredWidth: 26
                     }
 
                     Rectangle {
                         Layout.preferredWidth: 1
-                        Layout.preferredHeight: 18
+                        Layout.preferredHeight: 16
                         color: root.alpha(root.theme.outline, 0.2)
                     }
 
@@ -1485,21 +1505,21 @@ ShellRoot {
                         text: root.batteryIcon()
                         color: root.batteryLevel <= 15 ? root.theme.red : root.theme.accent
                         font.family: root.iconFont
-                        font.pixelSize: 12
+                        font.pixelSize: 11
                     }
 
                     Text {
                         text: root.batteryLevel + "%"
                         color: root.alpha(root.theme.text, 0.9)
                         font.family: root.uiFont
-                        font.pixelSize: 9
+                        font.pixelSize: 8
                         font.bold: true
                     }
 
                     Rectangle {
-                        Layout.preferredWidth: 30
-                        Layout.preferredHeight: 26
-                        radius: 13
+                        Layout.preferredWidth: 26
+                        Layout.preferredHeight: 22
+                        radius: 11
                         color: root.profile === "hyperlight"
                                ? root.alpha(root.theme.accent, 0.22)
                                : root.alpha(root.theme.surfaceHigh, 0.75)
@@ -1512,7 +1532,7 @@ ShellRoot {
                             color: root.profile === "hyperlight" ? root.theme.accent
                                                               : root.alpha(root.theme.subtext, 0.9)
                             font.family: root.uiFont
-                            font.pixelSize: 11
+                            font.pixelSize: 10
                             font.bold: true
                         }
 
@@ -1541,7 +1561,7 @@ ShellRoot {
             ]
 
             screen: modelData
-            visible: !root.fullscreenMonitors[modelData.name]
+            visible: !root.fullscreenMonitors[modelData.name] && root.dockRevealed
             color: "transparent"
 
             anchors {
@@ -1549,8 +1569,8 @@ ShellRoot {
                 left: true
                 right: true
             }
-            margins.bottom: 12
-            implicitHeight: 76
+            margins.bottom: 8
+            implicitHeight: 52
 
             WlrLayershell.namespace: "quickshell-hyperlight-dock"
             WlrLayershell.layer: WlrLayer.Top
@@ -1560,32 +1580,36 @@ ShellRoot {
             Rectangle {
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.bottom: parent.bottom
-                height: 64
-                width: dockRow.implicitWidth + 28
-                radius: 26
+                height: 52
+                width: dockRow.implicitWidth + 24
+                radius: 21
                 color: root.alpha(root.theme.bg, 0.86)
                 border.width: 1
                 border.color: root.alpha(root.theme.accent, 0.22)
 
+                HoverHandler {
+                    onHoveredChanged: root.dockHovered = hovered
+                }
+
                 RowLayout {
                     id: dockRow
                     anchors.centerIn: parent
-                    spacing: 10
+                    spacing: 8
 
                     Repeater {
                         model: dockWindow.apps
 
                         delegate: Item {
                             required property var modelData
-                            Layout.preferredWidth: 44
-                            Layout.preferredHeight: 44
+                            Layout.preferredWidth: 38
+                            Layout.preferredHeight: 38
 
                             readonly property var running: Hyprland.toplevels.values.find(
                                 t => (t.class || "").toLowerCase().indexOf(modelData.match) !== -1)
 
                             Rectangle {
                                 anchors.fill: parent
-                                radius: 15
+                                radius: 13
                                 color: appHover.hovered ? root.alpha(root.theme.accent, 0.18)
                                                         : root.alpha(root.theme.surface, 0.72)
                                 border.width: 1
@@ -1594,8 +1618,8 @@ ShellRoot {
 
                                 Image {
                                     anchors.centerIn: parent
-                                    width: 26
-                                    height: 26
+                                    width: 22
+                                    height: 22
                                     source: Quickshell.iconPath(modelData.icon, true)
                                     visible: source !== ""
                                     smooth: true
@@ -1607,18 +1631,18 @@ ShellRoot {
                                     text: modelData.name.substring(0, 1)
                                     color: root.alpha(root.theme.text, 0.9)
                                     font.family: root.uiFont
-                                    font.pixelSize: 14
+                                    font.pixelSize: 12
                                     font.bold: true
                                 }
                             }
 
                             Rectangle {
                                 anchors.bottom: parent.bottom
-                                anchors.bottomMargin: -5
+                                anchors.bottomMargin: -4
                                 anchors.horizontalCenter: parent.horizontalCenter
-                                width: running ? 5 : 0
-                                height: 5
-                                radius: 3
+                                width: running ? 4 : 0
+                                height: 4
+                                radius: 2
                                 color: root.theme.accent
                             }
 
@@ -1642,28 +1666,28 @@ ShellRoot {
 
                     Rectangle {
                         Layout.preferredWidth: 1
-                        Layout.preferredHeight: 34
+                        Layout.preferredHeight: 28
                         color: root.alpha(root.theme.outline, 0.18)
                     }
 
                     Item {
-                        Layout.preferredWidth: 44
-                        Layout.preferredHeight: 44
+                        Layout.preferredWidth: 38
+                        Layout.preferredHeight: 38
 
                         Rectangle {
                             anchors.fill: parent
-                            radius: 15
+                            radius: 13
                             color: launcherHover.hovered ? root.alpha(root.theme.accent, 0.2)
                                                          : root.alpha(root.theme.surfaceHigh, 0.65)
 
                             Image {
                                 id: launcherIcon
                                 anchors.centerIn: parent
-                                width: 25
-                                height: 25
+                                width: 22
+                                height: 22
                                 source: "file:///usr/share/icons/cachyos.svg"
-                                sourceSize.width: 25
-                                sourceSize.height: 25
+                                sourceSize.width: 22
+                                sourceSize.height: 22
                                 fillMode: Image.PreserveAspectFit
                                 smooth: true
                                 asynchronous: true
@@ -1676,7 +1700,7 @@ ShellRoot {
                                 text: "C"
                                 color: root.theme.accent
                                 font.family: root.uiFont
-                                font.pixelSize: 15
+                                font.pixelSize: 13
                                 font.bold: true
                             }
                         }
@@ -1685,6 +1709,48 @@ ShellRoot {
                         TapHandler {
                             onTapped: Quickshell.execDetached(
                                 ["sh", "-c", root.home + "/.config/quickshell/scripts/launcher.sh"])
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // ------------------------------------------------- franja del dock
+    // Zona invisible de 8 px en el borde inferior: revela el dock al pasar el
+    // mouse y lo mantiene visible mientras el puntero siga ahí.
+    Variants {
+        model: Quickshell.screens
+
+        delegate: PanelWindow {
+            required property var modelData
+
+            screen: modelData
+            visible: !root.fullscreenMonitors[modelData.name]
+            color: "transparent"
+
+            anchors {
+                bottom: true
+                left: true
+                right: true
+            }
+            implicitHeight: 8
+
+            WlrLayershell.namespace: "quickshell-hyperlight-dock-edge"
+            WlrLayershell.layer: WlrLayer.Top
+            WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+            exclusionMode: ExclusionMode.Ignore
+
+            Item {
+                anchors.fill: parent
+
+                HoverHandler {
+                    onHoveredChanged: {
+                        if (hovered) {
+                            root.dockHovered = true
+                            root.revealDock()
+                        } else {
+                            root.dockHovered = false
                         }
                     }
                 }

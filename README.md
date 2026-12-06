@@ -127,6 +127,8 @@ El perfil Hyperlight añade:
 - **Selector de fondos** con miniaturas hexagonales y botón propio en la cabecera del centro de control.
 - **Lock screen y notificaciones** con estilos propios (`hyprlock-hyperlight.conf` y `dunstrc.hyperlight`).
 - La píldora y el dock reservan su espacio (las ventanas no quedan debajo) y se ocultan en pantalla completa.
+- El dock se oculta a los 4 s de inactividad y reaparece al acercar el mouse al borde inferior; al ocultarse, la ventana recupera ese espacio.
+- Barra de 34 px y dock de 52 px, con 8 px de margen, para dejar más sitio a las ventanas.
 - El lanzador del dock usa el logo de CachyOS.
 
 El shell Hyperlight es independiente: se lanza con `quickshell -p ~/.config/quickshell/hyperlight` para no chocar con el `shell.qml` por defecto. `scripts/cc.sh` enruta los comandos IPC (`toggle`, `wallpaper`, `profile`, etc.) al shell que esté activo.
