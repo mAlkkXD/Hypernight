@@ -17,4 +17,10 @@ require("conf.input")
 require("conf.keybinds")
 require("conf.rules")
 require("conf.autostart")
+
+-- Perfil activo (current | hyperos). El perfil actual no define nada; HyperOS
+-- solo sobreescribe estructura visual. Va antes del Control Center para que
+-- el acento generado por Quickshell siga mandando al final.
+require("conf.profile")
+require("conf.profiles." .. Profile.id)
 require("conf.control-center")

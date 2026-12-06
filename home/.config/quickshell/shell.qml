@@ -88,6 +88,9 @@ ShellRoot {
             "accent.autoHint": "Automático desde el wallpaper",
             "wallpaper.title": "Fondo",
             "wallpaper.change": "Cambiar fondo",
+            "profile.title": "Perfil de Hyprland",
+            "profile.current": "Actual",
+            "profile.hyperos": "HyperOS",
             "lang.kbTitle": "Idioma del teclado",
             "lang.uiTitle": "Idioma de la interfaz",
             "lang.english": "English",
@@ -209,6 +212,9 @@ ShellRoot {
             "accent.autoHint": "Automatic from wallpaper",
             "wallpaper.title": "Wallpaper",
             "wallpaper.change": "Change wallpaper",
+            "profile.title": "Hyprland profile",
+            "profile.current": "Current",
+            "profile.hyperos": "HyperOS",
             "lang.kbTitle": "Keyboard language",
             "lang.uiTitle": "Interface language",
             "lang.english": "English",
@@ -711,6 +717,18 @@ ShellRoot {
                 }
             } catch (e) {
             }
+        }
+    }
+
+    // ------------------------------------------------------- perfil activo
+    FileView {
+        id: profileFile
+        path: "/home/malkkxd/.config/hypr/.profile"
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: {
+            const value = profileFile.text().trim()
+            root.profile = value === "hyperos" ? "hyperos" : "current"
         }
     }
 
@@ -1749,6 +1767,73 @@ ShellRoot {
                                             anchors.fill: parent
                                             cursorShape: Qt.PointingHandCursor
                                             onClicked: root.ccTab = modelData.index
+                                        }
+                                    }
+                                }
+                            }
+
+                            // ------------------------------------------ perfil
+                            Rectangle {
+                                visible: root.ccTab === 0
+                                width: parent.width
+                                height: 54
+                                radius: 14
+                                color: root.alpha(root.theme.surface, 0.70)
+                                border.width: 1
+                                border.color: root.alpha(root.theme.accent, 0.16)
+
+                                Text {
+                                    anchors.left: parent.left
+                                    anchors.leftMargin: 12
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: root.t("profile.title")
+                                    color: root.alpha(root.theme.text, 0.9)
+                                    font.family: root.mono
+                                    font.pixelSize: 9
+                                    font.bold: true
+                                }
+
+                                Row {
+                                    anchors.right: parent.right
+                                    anchors.rightMargin: 8
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    spacing: 6
+
+                                    Repeater {
+                                        model: [
+                                            { id: "current", label: root.t("profile.current") },
+                                            { id: "hyperos", label: root.t("profile.hyperos") }
+                                        ]
+
+                                        delegate: Rectangle {
+                                            required property var modelData
+                                            width: 76
+                                            height: 30
+                                            radius: 9
+                                            color: root.profile === modelData.id
+                                                   ? root.alpha(root.theme.accent, 0.18)
+                                                   : root.alpha(root.theme.surfaceHigh, 0.6)
+                                            border.width: 1
+                                            border.color: root.profile === modelData.id
+                                                          ? root.alpha(root.theme.accent, 0.55)
+                                                          : root.alpha(root.theme.outline, 0.14)
+
+                                            Text {
+                                                anchors.centerIn: parent
+                                                text: modelData.label
+                                                color: root.profile === modelData.id
+                                                       ? root.theme.accent
+                                                       : root.alpha(root.theme.text, 0.85)
+                                                font.family: root.mono
+                                                font.pixelSize: 8
+                                                font.bold: root.profile === modelData.id
+                                            }
+
+                                            MouseArea {
+                                                anchors.fill: parent
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: root.setProfile(modelData.id)
+                                            }
                                         }
                                     }
                                 }
@@ -4086,6 +4171,7 @@ ShellRoot {
     property bool ccVisible: false
     property bool ccEntered: false
     property string ccMonitor: ""
+    property string profile: "current"
     property int ccTick: 0
     property int brightness: 50
     property real pendingVolume: -1
@@ -4191,6 +4277,13 @@ ShellRoot {
             root.ccOpen = false
         else
             root.openCC(monitorName)
+    }
+
+    function setProfile(name) {
+        if ((name === "hyperos" && root.profile === "hyperos")
+                || (name === "current" && root.profile === "current"))
+            return
+        Quickshell.execDetached(["hypr-profile", name])
     }
 
     Connections {
@@ -4822,6 +4915,10 @@ ShellRoot {
 
         function uilang(lang: string): void {
             root.setUiLanguage(lang)
+        }
+
+        function profile(name: string): void {
+            root.setProfile(name)
         }
 
         function wallpaper(): void {

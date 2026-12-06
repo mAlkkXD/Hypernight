@@ -20,8 +20,8 @@ hl.bind(mod .. " + Escape",      sh("wlogout --protocol layer-shell -l ~/.config
 hl.bind(mod .. " + N",           sh("dunstctl history-pop"))
 hl.bind(mod .. " + SHIFT + N",   sh("dunstctl close-all"))
 hl.bind(mod .. " + V",           sh("~/.config/hypr/scripts/clipboard.sh"))
-hl.bind(mod .. " + X",           sh("quickshell ipc call cc toggle"))
-hl.bind(mod .. " + W",           sh("quickshell ipc call cc wallpaper"))
+hl.bind(mod .. " + X",           sh("~/.config/quickshell/scripts/cc.sh toggle"))
+hl.bind(mod .. " + W",           sh("~/.config/quickshell/scripts/cc.sh wallpaper"))
 
 --------------------------------------------------------------------------------
 -- Foco (flechas y hjkl)

@@ -2,7 +2,9 @@
 # Pantalla de bloqueo con textos según el idioma de interfaz.
 set -u
 
+PROFILE=$(head -n 1 "$HOME/.config/hypr/.profile" 2>/dev/null || echo current)
 BASE="$HOME/.config/hypr/hyprlock.conf"
+[ "$PROFILE" = "hyperos" ] && BASE="$HOME/.config/hypr/hyprlock-hyperos.conf"
 LANG_CODE=$("$HOME/.config/quickshell/scripts/ui-lang.sh")
 
 if [ "$LANG_CODE" = "en" ]; then

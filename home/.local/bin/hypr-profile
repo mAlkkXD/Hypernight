@@ -1,0 +1,125 @@
+#!/usr/bin/env bash
+# hypr-profile: alterna el perfil visual de Hyprland y su shell.
+#
+#   hypr-profile get
+#   hypr-profile current|hyperos|toggle
+#   hypr-profile start-session
+#
+# El perfil actual es el ricing de siempre. HyperOS cambia el look de Hyprland
+# y arranca el shell de ~/.config/quickshell/hyperos. La paleta, el acento
+# automático y el wallpaper son compartidos.
+set -u
+
+STATE="$HOME/.config/hypr/.profile"
+CURRENT_SHELL="$HOME/.config/quickshell"
+HYPEROS_SHELL="$HOME/.config/quickshell/hyperos"
+DUNST_CURRENT="$HOME/.config/dunst/dunstrc"
+DUNST_HYPEROS="$HOME/.config/dunst/dunstrc.hyperos"
+LOG="${XDG_CACHE_HOME:-$HOME/.cache}/hypr-profile.log"
+
+log() {
+    printf '%s %s\n' "$(date '+%F %T')" "$*" >> "$LOG"
+}
+
+read_profile() {
+    local value=""
+    [ -f "$STATE" ] && value=$(head -n 1 "$STATE" 2>/dev/null)
+    case "$value" in
+        hyperos) echo hyperos ;;
+        *)       echo current ;;
+    esac
+}
+
+write_profile() {
+    printf '%s\n' "$1" > "$STATE"
+}
+
+stop_shell() {
+    pkill -x quickshell >/dev/null 2>&1 || true
+    for _ in $(seq 1 20); do
+        pgrep -x quickshell >/dev/null 2>&1 || return 0
+        sleep 0.1
+    done
+    pkill -9 -x quickshell >/dev/null 2>&1 || true
+}
+
+start_shell() {
+    local profile="$1"
+
+    if pgrep -x quickshell >/dev/null 2>&1; then
+        return 0
+    fi
+
+    if [ "$profile" = "hyperos" ]; then
+        setsid quickshell -n -p "$HYPEROS_SHELL" >/dev/null 2>&1 &
+    else
+        setsid quickshell -n >/dev/null 2>&1 &
+    fi
+}
+
+restart_shell() {
+    local profile="$1"
+    stop_shell
+    start_shell "$profile"
+}
+
+start_dunst() {
+    local profile="$1"
+    local conf="$DUNST_CURRENT"
+
+    [ "$profile" = "hyperos" ] && conf="$DUNST_HYPEROS"
+    [ -f "$conf" ] || conf="$DUNST_CURRENT"
+
+    if pgrep -x dunst >/dev/null 2>&1; then
+        pkill -x dunst >/dev/null 2>&1 || true
+        sleep 0.2
+    fi
+
+    setsid dunst -config "$conf" >/dev/null 2>&1 &
+}
+
+apply_profile() {
+    local profile="$1"
+
+    write_profile "$profile"
+    log "perfil -> $profile"
+
+    # Hyprland relee conf/profile.lua y aplica (o quita) los overrides.
+    hyprctl reload >/dev/null 2>&1 || true
+
+    restart_shell "$profile"
+    start_dunst "$profile"
+}
+
+case "${1:-get}" in
+    get)
+        read_profile
+        ;;
+    current)
+        apply_profile current
+        echo current
+        ;;
+    hyperos)
+        apply_profile hyperos
+        echo hyperos
+        ;;
+    toggle)
+        if [ "$(read_profile)" = "hyperos" ]; then
+            apply_profile current
+            echo current
+        else
+            apply_profile hyperos
+            echo hyperos
+        fi
+        ;;
+    start-session)
+        profile=$(read_profile)
+        log "start-session -> $profile"
+        start_shell "$profile"
+        start_dunst "$profile"
+        ;;
+    *)
+        echo "uso: hypr-profile [get|current|hyperos|toggle|start-session]" >&2
+        exit 2
+        ;;
+esac

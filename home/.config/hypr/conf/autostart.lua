@@ -1,11 +1,10 @@
 -- Procesos que arrancan con la sesión de Hyprland.
 
 hl.on("hyprland.start", function()
-    -- Barra
-    hl.exec_cmd("quickshell -n")
+    -- Shell y notificaciones según el perfil activo (current | hyperos)
+    hl.exec_cmd("~/.local/bin/hypr-profile start-session")
 
-    -- Notificaciones e idle
-    hl.exec_cmd("pgrep -x dunst >/dev/null || dunst")
+    -- Idle
     hl.exec_cmd("pgrep -x hypridle >/dev/null || hypridle")
 
     -- Portapapeles
