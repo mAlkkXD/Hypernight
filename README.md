@@ -123,7 +123,7 @@ El perfil Hyperlight añade:
 - **Píldora superior**: workspace, ventana enfocada, reloj, Wi-Fi, volumen, batería y badge del perfil.
 - **Dock inferior flotante**: kitty, dolphin, firefox, discord, pavucontrol y lanzador, con indicador de ventanas abiertas.
 - **Widgets de escritorio**: reloj/fecha y estadísticas de CPU, RAM, GPU y batería en una capa inferior.
-- **Centro de control rediseñado**: perfiles, Wi-Fi, Bluetooth, micrófono, No molestar, luz nocturna, keep awake, volumen, brillo, media y acciones de sesión.
+- **Centro de control rediseñado**: las mismas funciones que Hypernight en tres pestañas (General, Energía y Sistema), con estética compacta: perfil, media, volumen, brillo, acento manual/automático, fondos, idiomas de teclado e interfaz, calendario, Wi-Fi con contraseña, audio de salida/entrada, micrófono, batería, térmicas, luz nocturna, energía y sesión con confirmación.
 - **Selector de fondos** con miniaturas hexagonales y botón propio en la cabecera del centro de control.
 - **Lock screen y notificaciones** con estilos propios (`hyprlock-hyperlight.conf` y `dunstrc.hyperlight`).
 - La píldora y el dock reservan su espacio (las ventanas no quedan debajo) y se ocultan en pantalla completa.
