@@ -128,6 +128,7 @@ El perfil Hyperlight añade:
 - **Lock screen y notificaciones** con estilos propios (`hyprlock-hyperlight.conf` y `dunstrc.hyperlight`).
 - La píldora y el dock reservan su espacio (las ventanas no quedan debajo) y se ocultan en pantalla completa.
 - El dock se oculta a los 4 s de inactividad y reaparece al acercar el mouse al borde inferior; al ocultarse, la ventana recupera ese espacio.
+- Con un Short de YouTube cargado (MPRIS) el dock conserva su zona reservada aunque esté oculto, para que el vídeo no salte al redimensionar la ventana.
 - Barra de 34 px y dock de 52 px, con 8 px de margen, para dejar más sitio a las ventanas.
 - El lanzador del dock usa el logo de CachyOS.
 

@@ -90,6 +90,26 @@ ShellRoot {
         return list.find(p => p.isPlaying) || list[0]
     }
 
+    // Mientras haya un Short de YouTube cargado en cualquier reproductor
+    // MPRIS (Firefox lo expone en xesam:url), el dock mantiene su zona
+    // reservada aunque esté oculto. Así el viewport no cambia al mostrar u
+    // ocultar el dock y YouTube Shorts no salta de vídeo al redimensionar.
+    readonly property bool shortLoaded: {
+        root.tick
+        const list = Mpris.players.values
+        for (const p of list) {
+            const md = p.metadata
+            if (!md)
+                continue
+            const u = md["xesam:url"]
+            if (typeof u === "string"
+                    && u.indexOf("youtube.com") !== -1
+                    && u.indexOf("/shorts/") !== -1)
+                return true
+        }
+        return false
+    }
+
     readonly property real mediaProgress: {
         root.tick
         const p = root.mediaPlayer
@@ -1561,7 +1581,11 @@ ShellRoot {
             ]
 
             screen: modelData
-            visible: !root.fullscreenMonitors[modelData.name] && root.dockRevealed
+            // Con un Short cargado la ventana se queda mapeada aunque el dock
+            // esté oculto: así conserva la zona exclusiva y el viewport no
+            // cambia (YouTube Shorts salta de vídeo al redimensionar).
+            visible: !root.fullscreenMonitors[modelData.name]
+                     && (root.dockRevealed || root.shortLoaded)
             color: "transparent"
 
             anchors {
@@ -1572,6 +1596,13 @@ ShellRoot {
             margins.bottom: 8
             implicitHeight: 52
 
+            // Sin entrada cuando el dock está oculto, para que los clics
+            // pasen a la ventana de debajo.
+            mask: Region {
+                width: root.dockRevealed ? dockWindow.width : 0
+                height: root.dockRevealed ? dockWindow.height : 0
+            }
+
             WlrLayershell.namespace: "quickshell-hyperlight-dock"
             WlrLayershell.layer: WlrLayer.Top
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
@@ -1580,6 +1611,7 @@ ShellRoot {
             Rectangle {
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.bottom: parent.bottom
+                visible: root.dockRevealed
                 height: 52
                 width: dockRow.implicitWidth + 24
                 radius: 21
