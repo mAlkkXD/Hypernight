@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # wallpaper-set.sh <monitor> <ruta>
-# Actualiza wallpaper.json para un monitor y aplica swaybg.
+# Actualiza wallpaper.json para un monitor y aplica el fondo con wallpaper.sh.
 set -u
 
 STATE="$HOME/.config/quickshell/wallpaper.json"
@@ -32,6 +32,4 @@ with os.fdopen(fd, "w") as f:
 os.replace(tmp, state_path)
 PY
 
-pkill -f "swaybg -o $MON " 2>/dev/null || true
-sleep 0.15
-(setsid swaybg -o "$MON" -i "$SRC" -m fill >/dev/null 2>&1 &)
+exec "$HOME/.config/hypr/scripts/wallpaper.sh" "$MON"

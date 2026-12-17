@@ -181,7 +181,9 @@ for entry in "${entries[@]}"; do
     [ -n "$entry" ] || continue
     mon="${entry%%$'\t'*}"
     path="${entry#*$'\t'}"
-    swaybg -o "$mon" -i "$path" -m fill >/dev/null 2>&1 &
+    # Cerrar el fd del lock en el hijo: si lo hereda, retiene el flock mientras
+    # swaybg siga vivo y bloquea todos los cambios posteriores.
+    swaybg -o "$mon" -i "$path" -m fill >/dev/null 2>&1 9>&- &
 done
 
 exit 0
