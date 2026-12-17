@@ -78,7 +78,7 @@ Después de instalar, ajusta:
 
 - `~/.config/hypr/conf/monitors.lua` para tus salidas.
 - `~/.config/quickshell/wallpaper.json` con las rutas de tus fondos.
-- Arranca la sesión de Hyprland: el shell, `dunst`, `hypridle` y `wallpaper.sh restore` se lanzan desde `autostart.lua` según el perfil activo.
+- Arranca la sesión de Hyprland: el shell, `dunst`, `hypridle` y `wallpaper.sh sync` se lanzan desde `autostart.lua` según el perfil activo. Al conectar o desconectar un monitor, sus hooks dejan el wallpaper guardado de cada salida en su sitio (`wallpaper.json`) y limpian el `swaybg` de la salida que se fue.
 
 ## Atajos principales
 
